@@ -1,0 +1,15 @@
+[theme]
+# Color para botones
+primaryColor = "#22d83a"
+
+# Fondo principal
+backgroundColor = "#ffffff"
+
+# Color de la barra lateral
+secondaryBackgroundColor = "#ecfaf3"
+
+# Color del texto 
+textColor = "#2C3E50"
+
+# Fuente 
+font = "sans serif"

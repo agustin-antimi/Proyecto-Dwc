@@ -51,3 +51,20 @@ Estos archivos almacenan informacion vinculada a los archivos de datos.
 * `citations.txt` Indica como se debe citar el dataset de forma correcta en un informe o paper.
 
 * `rights.txt` Especifica las licencias de uso.
+
+# Ejercicio 1B: Documentación de atributos del dataset.
+
+## Dataset: ocurrence.txt:
+
+### Atributos:
+
+    * `http://rs.tdwg.org/dwc/terms/geodeticDatum`: 
+
+    * `http://rs.gbif.org/terms/1.0/gbifID`: Identificador numerico del dataset
+    ocurrence.txt.
+
+    * `http://purl.org/dc/terms/accessRights`: Infromacion de acceso, y estado de seguridad.
+
+    * ``
+
+    * ``
