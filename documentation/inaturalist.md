@@ -49,9 +49,9 @@ Estos archivos dan contexto e informacion relevante acerca de los datos.Especifi
 
 Estos seran los archvios que contendran los datos del dataset.
 
-* `observations.csv` --> Agregar descripción
+* `observations.csv` contiene toda la informacion (datos biológicos y geográficos) relativa a los registros de observaciones cargadas basadas en el DwC. Para cada observacion se poseen datos acerca de su Identificacion(IDs)-Taxonomia(Clasificacion)-Geografia(Ubicacion)-Temporalidad(Fechas)-Detalles Biologicos-Creditos.
 
-* `media.csv` --> Agregar descripción
+* `media.csv` este archivo vincula archivos digitales, como fotos, audios o videos con las observaciones del archivo observations.csv.
 
 * `dna_derived_data.csv` Se informo que debemos: ignorar el archivo "dna_derived_data.csv" de los datasets, ese archivo debería estar vacío pero por un error al limpiar los datos quedó con un contenido erróneo
 
