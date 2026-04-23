@@ -3,7 +3,6 @@ from collections import Counter
 
 ### 1.  Lectura del dataset
 
-### 2. validacion y calidad de datos
 
 def open_dataset(file_route : str, delimiter: str) -> None:
     """
@@ -118,6 +117,7 @@ def null_percentage(file_route: str, delimiter: str) -> dict:
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
+### 2. validacion y calidad de datos
 
 
 def cordinates_validation(records: csv.DictReader) -> list:
@@ -241,6 +241,59 @@ def detect_innapropiate_values(records: list, column: str, domain: list) -> list
             innapropiate_values.add(valor)
 
     return list(innapropiate_values)
+
+
+
+def duplicate_id(file_route: str, delimiter: str) -> dict:
+    """
+    Esta funcion detecta cuantos registros duplicados hay y cual es su ID
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+
+        count = {}
+
+        for line in csv_reader:
+            id_value = line["gbifID"]
+            count[id_value] = count.get(id_value, 0) + 1
+
+    duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
+
+    print(f'cantidad de registros duplicados: {len(duplicates)}')
+    for id_value, amount in duplicates.items():
+        print(f'Id {id_value} aparece {amount} veces')
+
+    return duplicates
+
+
+
+def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
+    """
+    Esta funcion valida que las coordenadas de cada registro esten dentro de America del Sur.
+    Retorna una lista con los registros fuera del territorio.
+    Cotas: latitud (-55.0, 13.0), longitud (-81.0, -34.0)
+    """
+    LAT_MIN = -55.0
+    LAT_MAX = 13.0
+    LON_MIN = -81.0
+    LON_MAX = -34.0
+
+    invalid_records = []
+
+    with open(file_route, 'r', encoding='utf-8') as file:
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+        for line in csv_reader:
+            try:
+                lat = float(line["decimalLatitude"])
+                lon = float(line["decimalLongitude"])
+                if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
+                    invalid_records.append(line)
+            except ValueError:
+                invalid_records.append(line)
+
+    
+    return invalid_records
 
 
 ### 3. Inserción de registros en datasets
