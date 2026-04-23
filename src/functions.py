@@ -4,6 +4,122 @@ from collections import Counter
 ### 1.  Lectura del dataset
 
 ### 2. validacion y calidad de datos
+
+def open_dataset(file_route : str, delimiter: str) -> None:
+    """
+    Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.reader(file, delimiter=delimiter)
+
+        header = next(csv_reader)
+        print(header)
+
+        for i, line in enumerate(csv_reader):
+            if i == 10:
+                break
+            print(line)
+
+
+
+
+def list_columns(file_route: str, delimiter: str) -> list:
+    """
+    Esta funcion devuelve uns lista completa de columnas del dataset
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.reader(file, delimiter=delimiter)
+        header = next(csv_reader)
+
+    return header
+
+
+
+
+def index_columns(file_route: str, delimiter: str) -> dict:
+    """
+    Esta funcion devuelve el indice de cada columna 
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.reader(file, delimiter=delimiter)
+
+        header = next(csv_reader)
+
+    indices = {}
+
+    for i, col in enumerate(header):
+        indices[col] = i
+
+    return indices
+
+
+
+
+def amount_records(file_route: str, delimiter: str) -> int:
+    """
+    Esta funcion devuelve la cantidad total de registros del dataset
+    """
+
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.reader(file, delimiter=delimiter)
+
+        next(csv_reader)
+
+        return sum(1 for _ in csv_reader)
+    
+
+
+
+def null_records(file_route: str, delimiter: str) -> list:
+    """
+    Esta funcion devuelve una lista con las columnas que tienen al menos un registro nulo
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+
+        null_columns = set()
+
+        for line in csv_reader:
+            for col, value in line.items():
+                if value == "":
+                    null_columns.add(col)
+
+    return list(null_columns)
+
+
+
+
+def null_percentage(file_route: str, delimiter: str) -> dict:
+    """
+    Esta funcion devuelve el porcentaje de registros nulos que tiene cada columna
+    """
+    with open(file_route, 'r', encoding='utf-8') as file:
+
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+
+        null_columns = {col: 0 for col in csv_reader.fieldnames}
+
+        total_records = 0
+
+        for line in csv_reader:
+            total_records += 1
+            for col, value in line.items():
+                if value == "":
+                    null_columns[col] += 1
+
+    if total_records == 0:
+        return {}
+    
+    return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
+
+
+
+
 def cordinates_validation(records: csv.DictReader) -> list:
     """
     Esta funcion detecta registros donde exista decimalLatitude pero no 
@@ -97,7 +213,8 @@ def cordinates_validation_longitud_latitude(records: list) -> tuple:
     """
     Esta función recibe un archivo y verifica que la longitud y latitud
     se encuentren en un rango de valores correctos. A su vez, verifica
-    si existen valores que no pueden convertirse a numeros. Retorna en
+    si existen valores que no pueden convertirse a numeros. Retorna en\
+    
     una tupla con el formato:
     tupla = (cantidad_invalidos,lista_registros_invalidos)
     --> Pendiente
