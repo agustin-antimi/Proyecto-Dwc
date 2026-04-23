@@ -302,4 +302,34 @@ def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
 
 ### 5. Eliminación de registros en datasets
 
+def filter_by_condition(file_route: str, delimiter: str, column: str, condition: str, value: str) -> list:
+    """
+    Elimina registros que cumplan una condicion dada.
+    condición: !=, ==, >, >=, <, <=.
+    """
+    conditions = {
+        '==': lambda a, b: a == b,
+        '!=': lambda a, b: a != b,
+        '>':  lambda a, b: float(a) > float(b),
+        '>=': lambda a, b: float(a) >= float(b),
+        '<':  lambda a, b: float(a) < float(b),
+        '<=': lambda a, b: float(a) <= float(b),
+    }
+
+    if condition not in conditions:
+        print(f"Condicion '{condition}' no valida")
+        return []
+
+    cd = conditions[condition]
+
+    with open(file_route, 'r', encoding='utf-8') as file:
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+        records = [line for line in csv_reader if not cd(line[column], value)]
+
+    return records
+
+
 ### 6. Registro de operaciones
+
+
+
