@@ -1,5 +1,6 @@
 import csv
 from collections import Counter
+import random
 
 ### 1.  Lectura del dataset
 
@@ -309,9 +310,57 @@ def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
     return invalid_records
 
 
+
 ### 3. Inserción de registros en datasets
 
+def id_type(file_route: str, delimiter: str, column: str,encoding='utf-8') -> str:
+    """
+    Esta funcion verifica si el id de un archivo es autoincremental
+    o es un valor aleatorio.
+    """
+    lista_ids = []
+    with open(file_route,'r',encoding=encoding) as file:
+        csv_reader = csv.DictReader(file,delimiter=delimiter)
+        for elemento in csv_reader:
+            valor_id = elemento.get(column)
+            lista_ids.append(valor_id)
+        try:
+            lista_ids = [int(elemento) for elemento in lista_ids]
+        except ValueError:
+            return 'Aleatorio'
+        lista_autoincremental = list(range(lista_ids[0],len(lista_ids)+lista_ids[0]))
+        if lista_ids == lista_autoincremental:
+            return 'Autoincremental'
+        else:
+            return 'Aleatorio'
+
+            
+
 ### 4. Actualización de registros endatasets
+
+def create_register(register_object, file_route:str,delimiter:str,column:str,encoding='utf-8') -> dict:
+    """
+    Esta funcion retorna el registro listo para ser
+    insertado en el archivo correspondiente.
+    """
+    registro_final = register_object.columns.copy()
+    tipo_id = id_type(file_route, delimiter, column,encoding)
+    if tipo_id=='Autoincremental':
+        ultimo_id = 0
+        with open(file_route,'r',encoding=encoding) as file:
+            csv_reader = csv.DictReader(file,delimiter=delimiter)
+            for elemento in csv_reader:
+                valor_id = elemento.get(column)
+                if valor_id is not None:
+                    ultimo_id = int(valor_id)
+        nuevo_id = ultimo_id+1
+    else:
+        nuevo_id = random.randint(1,999999)
+
+    registro_final[column] = nuevo_id
+
+    return registro_final
+
 
 ### 5. Eliminación de registros en datasets
 
