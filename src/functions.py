@@ -209,19 +209,32 @@ def values_frequency(records: list, column: str) -> dict:
     return dict(frecuencias)
 
 
-def cordinates_validation_longitud_latitude(records: list) -> tuple:
+def cordinates_validation_longitud_latitude(file_route: str, delimiter: str,encoding='utf8') -> tuple:
     """
-    Esta función recibe un archivo y verifica que la longitud y latitud
-    se encuentren en un rango de valores correctos. A su vez, verifica
-    si existen valores que no pueden convertirse a numeros. Retorna en\
-    
-    una tupla con el formato:
-    tupla = (cantidad_invalidos,lista_registros_invalidos)
+    Verifica que la longitud y latitud se encuentren en un rango de 
+    valores correctos. A su vez, verifica si existen valores que no 
+    pueden convertirse a numeros. Retorna en una tupla con el 
+    formato: tupla = (cantidad_invalidos,lista_registros_invalidos)
     --> Pendiente
     """
+    cantidad = 0
     registros_invalidos = []
-
-    return
+    with open(file_route,'r',encoding=encoding) as file:
+        csv_reader = csv.DictReader(file, delimiter=delimiter)
+        for elemento in  csv_reader:
+            try:
+                lat = float(elemento.get('decimalLatitude'))
+                lon = float(elemento.get('decimalLongitude'))
+                if (lat<-90 or lat>90 or lon<-180 or lon>180):
+                    registros_invalidos.append(elemento)
+                    cantidad+=1
+            except ValueError:
+                registros_invalidos.append(elemento)
+                cantidad+=1
+            except TypeError:
+                registros_invalidos.append(elemento)
+                cantidad+=1
+    return  (cantidad,registros_invalidos)
 
 
 def detect_innapropiate_values(records: list, column: str, domain: list) -> list:
