@@ -26,7 +26,9 @@ class DatasetManager():
             Ademas acepta parametros posicionales (*args) y por nombre (**kwargs) 
             para pasarselos directamente a la funcion.
             Parametros:
-                function: Una funcion que recibe (iterator, writer) de csv. 
+                function: Una funcion que recibe (iterator, writer) de csv.
+
+        add_record: Recibe un objeto Record o una lista de objetos Record y los inserta al final del archivo.         
     """
 
     def __init__(self, path: Path, encoding: str = "utf-8", delimiter: str = ","):
@@ -127,3 +129,44 @@ class DatasetManager():
                 
         except Exception as e:
             raise e 
+        
+
+    def append_records(self, records) -> bool:
+        """
+        Recibe un objeto Record o una lista de objetos Record y los inserta al final del archivo.
+        Realiza una unica validacion para asegurar que la estructura del Record 
+        coincida exactamente con la del archivo CSV.
+        """
+        # Si nos pasan un solo Record, lo metemos en una lista para unificar la logica
+        if not isinstance(records, list):
+            records = [records]
+
+        try:
+            # Obtenemos el encabezado del archivo CSV
+            with open(self.path, "r", encoding=self.encoding, newline='') as f:
+                reader = csv.DictReader(f, delimiter=self.delimiter)
+                file_header = reader.fieldnames
+                
+            if not file_header:
+                return False
+
+            # Convertimos a set para comparar los encabezados sin importar el orden
+            file_header_set = set(file_header)
+
+            # Validamos que todos los Records coincidan con el encabezado del archivo
+            for record in records:
+                if set(record.columns.keys()) != file_header_set:
+                    return False
+
+            # Escribimos los registros validados en el archivo
+            with open(self.path, "a", encoding=self.encoding, newline='') as f:
+                writer = csv.DictWriter(f, fieldnames=file_header, delimiter=self.delimiter)
+                
+                # Extraemos el valor de cada columna de cada objeto Record usando list comprehension
+                writer.writerows([record.columns for record in records])
+                
+            return True
+            
+        except Exception:
+            # Capturamos cualquier error de lectura/escritura
+            return False  
