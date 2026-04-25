@@ -1,0 +1,105 @@
+from pathlib import Path
+import csv
+import os
+
+class DatasetManager():
+    """
+    La clase ayuda con el manejo de datasets.
+
+    Atribtos:
+        path: obj Path que utilizara la instancia para realizar las operaciones
+        pertinentes.
+
+        delimiter: Sera el delimitador de campos del archivo csv.
+        
+        encoding: Metodo de decodificacion del archivo
+
+    Metodos:
+        __init__: Recibe un path, encoding y delimiter como parametro para 
+            usarlo como atributos, estos seran utilizados en el programa posteriormente.
+
+        _setup_and_execute_csv: Configura los lectores/escritores CSV y ejecuta la funcion externa.
+            Retorna False si falla la validacion, o el resultado de la funcion.
+
+        replace: Este metodo recibe una funcion que sera ejecutada para procesar los datos. 
+            El archivo modificado reemplazara al original.
+            Ademas acepta parametros posicionales (*args) y por nombre (**kwargs) 
+            para pasarselos directamente a la funcion.
+            Parametros:
+                function: Una funcion que recibe (iterator, writer) de csv. 
+    """
+
+    def __init__(self, path: Path, encoding: str = "utf-8", delimiter: str = ","):
+        """
+        El constructor instanciara la clase con los atributos basicos para poder manipular
+        un archivo csv.
+        """
+        self.delimiter = delimiter
+        self.encoding = encoding
+        self.path = path   
+
+
+    def _setup_and_execute_csv(self, original_file, temporal_file, function, *args, **kwargs):
+        """
+        Configura los lectores/escritores CSV y ejecuta la funcion externa.
+        Retorna False si falla la validacion, o el resultado de la funcion.
+        """
+        original_file_iterator = csv.DictReader(original_file, delimiter=self.delimiter)
+
+        # Validacion de encabezados
+        if not original_file_iterator.fieldnames:
+            return False
+
+        temporal_file_writer = csv.DictWriter(
+            temporal_file,
+            fieldnames=original_file_iterator.fieldnames,
+            delimiter=self.delimiter
+        )
+        temporal_file_writer.writeheader()
+
+        # Inyectamos los parametros extra directamente a la funcion
+        return function(original_file_iterator, temporal_file_writer, *args, **kwargs)
+
+    def process(self, function, target_path=None, *args, **kwargs):
+        """
+        Este metodo procesa el archivo. 
+        Si target_path es None: Reemplaza el archivo original (in-place).
+        Si se especifica target_path: Crea un nuevo archivo en esa ruta.
+        """
+        # Determinamos si la operacion debe sobreescribir el original
+        is_inplace = (target_path is None)
+        
+        # Si es in-place usamos un temporal, si no, usamos la ruta de destino
+        output_path = str(self.path) + ".tmp" if is_inplace else target_path
+        success = False
+
+        try:
+            with open(self.path, "r", encoding=self.encoding, newline='') as original_file, \
+                 open(output_path, "w", encoding=self.encoding, newline='') as dest_file:
+                
+                success = self._setup_and_execute_csv(
+                    original_file, 
+                    dest_file, 
+                    function, 
+                    *args, 
+                    **kwargs
+                )
+
+            if success is not False:
+                # Si la operacion fue exitosa y era in-place, reemplazamos
+                if is_inplace:
+                    os.replace(output_path, self.path)
+
+            else:
+                # Si fallo la validacion, eliminamos el archivo creado
+                if os.path.exists(output_path):
+                    os.remove(output_path)
+                    
+            return success
+
+        except Exception as e:
+            # Limpieza en caso de errores inesperados
+            if os.path.exists(output_path):
+                os.remove(output_path)
+                
+            raise e
