@@ -60,6 +60,7 @@ class DatasetManager():
         # Inyectamos los parametros extra directamente a la funcion
         return function(original_file_iterator, temporal_file_writer, *args, **kwargs)
 
+
     def process(self, function, target_path=None, *args, **kwargs):
         """
         Este metodo procesa el archivo. 
@@ -103,3 +104,26 @@ class DatasetManager():
                 os.remove(output_path)
                 
             raise e
+        
+
+    def read(self, function, *args, **kwargs):
+        """
+        Abre el archivo unicamente en modo lectura y ejecuta una funcion sobre los datos.
+        No hace cambios ni procesa infomracion.
+
+        Parametros:
+            function: Una funcion que recibe (iterator, *args, **kwargs).
+        """
+        try:
+            with open(self.path, "r", encoding=self.encoding, newline='') as file:
+                iterator = csv.DictReader(file, delimiter=self.delimiter)
+                
+                # Validacion de encabezados
+                if not iterator.fieldnames:
+                    return False
+                
+                # Ejecutamos la funcion inyectando el iterador y los parametros extra
+                return function(iterator, *args, **kwargs)
+                
+        except Exception as e:
+            raise e 
