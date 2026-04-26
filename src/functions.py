@@ -449,4 +449,13 @@ def current_date_time() -> datetime:
     """
     return datetime.now()
 
-def
+def register_log(name,type,records,error=None):
+    """
+    Registra un log correspondiente a la operación de
+    la función en el archivo operations.log
+    """
+    date = current_date_time()
+    line = f"{date} | {name} | {type} | {records} | {error}\n"
+    
+    with open("operations.log", "a") as f:
+        f.write(line)
