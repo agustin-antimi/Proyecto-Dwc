@@ -8,107 +8,89 @@ from src.valid_operations import OperationType
 ### 1.  Lectura del dataset
 
 
-def open_dataset(file_route: str, delimiter: str) -> None:
+
+def open_dataset(records: csv.DictReader) -> None:
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
     """
-    with open(file_route, "r", encoding="utf-8") as file:
+    header = records.fieldnames
+    print(header)
 
-        csv_reader = csv.reader(file, delimiter=delimiter)
-
-        header = next(csv_reader)
-        print(header)
-
-        for i, line in enumerate(csv_reader):
-            if i == 10:
-                break
-            print(line)
+    for i, line in enumerate(records):
+        if i == 10:
+            break
+        
+        print(line)
 
 
-def list_columns(file_route: str, delimiter: str) -> list:
+    
+
+def list_columns(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
     """
-    with open(file_route, "r", encoding="utf-8") as file:
 
-        csv_reader = csv.reader(file, delimiter=delimiter)
-        header = next(csv_reader)
-
-    return header
+    return records.fieldnames
 
 
-def index_columns(file_route: str, delimiter: str) -> dict:
+
+def index_columns(records: csv.DictReader) -> dict:
     """
-    Esta funcion devuelve el indice de cada columna
+    Esta funcion devuelve el indice de cada columna 
     """
-    with open(file_route, "r", encoding="utf-8") as file:
-
-        csv_reader = csv.reader(file, delimiter=delimiter)
-
-        header = next(csv_reader)
 
     indices = {}
 
-    for i, col in enumerate(header):
+    for i, col in enumerate(records.fieldnames):
         indices[col] = i
 
     return indices
 
 
-def amount_records(file_route: str, delimiter: str) -> int:
+def amount_records(records: csv.DictReader) -> int:
     """
     Esta funcion devuelve la cantidad total de registros del dataset
     """
 
-    with open(file_route, "r", encoding="utf-8") as file:
+    next(records)
 
-        csv_reader = csv.reader(file, delimiter=delimiter)
+    return sum(1 for _ in records)
+    
 
-        next(csv_reader)
-
-        return sum(1 for _ in csv_reader)
-
-
-def null_records(file_route: str, delimiter: str) -> list:
+def null_records(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve una lista con las columnas que tienen al menos un registro nulo
     """
-    with open(file_route, "r", encoding="utf-8") as file:
+  
+    null_columns = set()
 
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-
-        null_columns = set()
-
-        for line in csv_reader:
-            for col, value in line.items():
-                if value == "":
-                    null_columns.add(col)
+    for line in records:
+     null_columns.update(col for col, value in line.items() if value == "")
 
     return list(null_columns)
 
 
-def null_percentage(file_route: str, delimiter: str) -> dict:
+def null_percentage(records: csv.DictReader) -> dict:
     """
     Esta funcion devuelve el porcentaje de registros nulos que tiene cada columna
     """
-    with open(file_route, "r", encoding="utf-8") as file:
+  
+    null_columns = {col: 0 for col in records.fieldnames}
 
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
+    total_records = 0
 
-        null_columns = {col: 0 for col in csv_reader.fieldnames}
+    for line in records:
+        total_records += 1
 
-        total_records = 0
+        for col, value in line.items():
+            null_columns[col] += 1 if value == "" else 0
 
-        for line in csv_reader:
-            total_records += 1
-            for col, value in line.items():
-                if value == "":
-                    null_columns[col] += 1
 
     if total_records == 0:
         return {}
-
+    
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
+
 
 
 ### 2. validacion y calidad de datos
@@ -251,30 +233,27 @@ def detect_innapropiate_values(records: csv.DictReader, column: str, domain: lis
     return list(innapropiate_values)
 
 
-def duplicate_id(file_route: str, delimiter: str) -> dict:
+def duplicate_id(records: csv.DictReader) -> dict:
     """
     Esta funcion detecta cuantos registros duplicados hay y cual es su ID
     """
-    with open(file_route, "r", encoding="utf-8") as file:
+    count = {}
 
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-
-        count = {}
-
-        for line in csv_reader:
-            id_value = line["gbifID"]
-            count[id_value] = count.get(id_value, 0) + 1
+    for line in records:
+        id_value = line["gbifID"]
+        count[id_value] = count.get(id_value, 0) + 1
 
     duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
 
-    print(f"cantidad de registros duplicados: {len(duplicates)}")
+    print(f'cantidad de registros duplicados: {len(duplicates)}')
+
     for id_value, amount in duplicates.items():
-        print(f"Id {id_value} aparece {amount} veces")
+        print(f'Id {id_value} aparece {amount} veces')
 
     return duplicates
 
 
-def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
+def validate_southamerica_coordinates(records: csv.DictReader) -> list:
     """
     Esta funcion valida que las coordenadas de cada registro esten dentro de America del Sur.
     Retorna una lista con los registros fuera del territorio.
@@ -287,19 +266,19 @@ def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
 
     invalid_records = []
 
-    with open(file_route, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        for line in csv_reader:
-            try:
-                lat = float(line["decimalLatitude"])
-                lon = float(line["decimalLongitude"])
-                if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
-                    invalid_records.append(line)
-            except ValueError:
+    for line in records:
+        try:
+            lat = float(line["decimalLatitude"])
+            lon = float(line["decimalLongitude"])
+
+            if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
                 invalid_records.append(line)
 
-    return invalid_records
+        except ValueError:
+            invalid_records.append(line)
 
+    
+    return invalid_records
 
 ### 3. Inserción de registros en datasets
 
@@ -439,33 +418,40 @@ def delete_record_for_atribute(
     return True
 
 
-def filter_by_condition(
-    file_route: str, delimiter: str, column: str, condition: str, value: str
-) -> list:
+def delete_record_by_condition(
+    iterator: csv.DictReader,
+    writer: csv.DictWriter,
+    column: str,
+    condition: str,
+    value: str,
+) -> bool:
     """
-    Elimina registros que cumplan una condicion dada.
-    condición: !=, ==, >, >=, <, <=.
+    Elimina registros de un archivo CSV basandose en una columna y una condicion.
+    Retorna True si la columna y condicion son validas, False en caso contrario.
     """
     conditions = {
-        "==": lambda a, b: a == b,
-        "!=": lambda a, b: a != b,
-        ">": lambda a, b: float(a) > float(b),
-        ">=": lambda a, b: float(a) >= float(b),
-        "<": lambda a, b: float(a) < float(b),
-        "<=": lambda a, b: float(a) <= float(b),
+        '==': lambda a, b: a == b,
+        '!=': lambda a, b: a != b,
+        '>':  lambda a, b: float(a) > float(b),
+        '>=': lambda a, b: float(a) >= float(b),
+        '<':  lambda a, b: float(a) < float(b),
+        '<=': lambda a, b: float(a) <= float(b),
     }
 
+    if column not in iterator.fieldnames:
+        return False
+
     if condition not in conditions:
-        print(f"Condicion '{condition}' no valida")
-        return []
+        return False
 
     cd = conditions[condition]
 
-    with open(file_route, "r", encoding="utf-8") as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        records = [line for line in csv_reader if not cd(line[column], value)]
+    for row in iterator:
+        if not cd(row.get(column), value):
+            writer.writerow(row)
 
-    return records
+    return True
+
 
 
 ### 6. Registro de operaciones
@@ -489,3 +475,5 @@ def register_log(name, type, records, error=None):
 
     with open("operations.log", "a") as f:
         f.write(line)
+
+
