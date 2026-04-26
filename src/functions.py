@@ -435,8 +435,6 @@ def filter_by_condition(file_route: str, delimiter: str, column: str, condition:
 
 
 ### 6. Registro de operaciones
-<<<<<<< HEAD
-=======
 
 def current_date_time() -> datetime:
     """
@@ -445,4 +443,3 @@ def current_date_time() -> datetime:
     """
     return datetime.now()
 
->>>>>>> d4b55fc46b083d8b4d7f434a24f0098ea751f822
