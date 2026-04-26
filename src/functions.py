@@ -346,19 +346,23 @@ def create_register(register_object, file_route:str,delimiter:str,column:str,enc
 
 ### 4. Actualización de registros endatasets
 
-def update_register(iterator:csv.DictReader,writer:csv.DictReader,id_column:str,id_value:str,target_column:str,update_value:str) -> bool:
+def update_register(iterator:csv.DictReader,writer:csv.DictWriter,id_column:str,id_value:str,target_column:str,update_value:str) -> bool:
     """
     Esta funcion dado un id y su columna, actualiza el valor
     del campo con el nuevo valor brindado.
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
+       
         return False
+    
     record_found=False
+    
     for row in iterator:
         if row.get(id_column) == str(id_value):
             row[target_column] = update_value
             record_found = True
+       
         writer.writerow(row)
 
     if not record_found:
