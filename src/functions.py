@@ -4,7 +4,6 @@ import random
 
 ### 1.  Lectura del dataset
 
-
 def open_dataset(file_route : str, delimiter: str) -> None:
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
@@ -23,7 +22,6 @@ def open_dataset(file_route : str, delimiter: str) -> None:
 
 
 
-
 def list_columns(file_route: str, delimiter: str) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
@@ -34,7 +32,6 @@ def list_columns(file_route: str, delimiter: str) -> list:
         header = next(csv_reader)
 
     return header
-
 
 
 
@@ -57,7 +54,6 @@ def index_columns(file_route: str, delimiter: str) -> dict:
 
 
 
-
 def amount_records(file_route: str, delimiter: str) -> int:
     """
     Esta funcion devuelve la cantidad total de registros del dataset
@@ -71,7 +67,6 @@ def amount_records(file_route: str, delimiter: str) -> int:
 
         return sum(1 for _ in csv_reader)
     
-
 
 
 def null_records(file_route: str, delimiter: str) -> list:
@@ -90,7 +85,6 @@ def null_records(file_route: str, delimiter: str) -> list:
                     null_columns.add(col)
 
     return list(null_columns)
-
 
 
 
@@ -120,7 +114,6 @@ def null_percentage(file_route: str, delimiter: str) -> dict:
 
 ### 2. validacion y calidad de datos
 
-
 def cordinates_validation(records: csv.DictReader) -> list:
     """
     Esta funcion detecta registros donde exista decimalLatitude pero no 
@@ -145,6 +138,7 @@ def cordinates_validation(records: csv.DictReader) -> list:
             incomplete_records.append(record)
             
     return incomplete_records
+
 
 
 def uncertantly_validation(records: csv.DictReader) -> list:
@@ -178,6 +172,7 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records    
 
 
+
 def count_distinct_values(records: list, column: str) -> int:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
@@ -195,6 +190,7 @@ def count_distinct_values(records: list, column: str) -> int:
     return len(valores_unicos)
 
 
+
 def values_frequency(records: list, column: str) -> dict:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
@@ -208,6 +204,7 @@ def values_frequency(records: list, column: str) -> dict:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
 
     return dict(frecuencias)
+
 
 
 def cordinates_validation_longitud_latitude(file_route: str, delimiter: str,encoding='utf8') -> tuple:
@@ -236,6 +233,7 @@ def cordinates_validation_longitud_latitude(file_route: str, delimiter: str,enco
                 registros_invalidos.append(elemento)
                 cantidad+=1
     return  (cantidad,registros_invalidos)
+
 
 
 def detect_innapropiate_values(records: list, column: str, domain: list) -> list:
@@ -363,6 +361,23 @@ def create_register(register_object, file_route:str,delimiter:str,column:str,enc
 
 
 ### 5. Eliminación de registros en datasets
+def delete_record_for_atribute(iterator:csv.DictReader, writer:csv.DictWriter, column:str, atributes_to_delete:set) -> bool:
+    """
+    Elimina registros de un archivo CSV basandose en una columna y un set de atributos.
+    Retorna True en caso de que exista la columna, y False si esta no existe.
+    """
+    # Verificamos si la columna a evaluar realmente existe en el archivo
+    if column not in iterator.fieldnames:
+        return False
+
+    # Iteracion sobre el archivo original
+    for row in iterator:
+        if row.get(column) not in atributes_to_delete:
+            writer.writerow(row)
+
+    return True
+
+
 
 def filter_by_condition(file_route: str, delimiter: str, column: str, condition: str, value: str) -> list:
     """
