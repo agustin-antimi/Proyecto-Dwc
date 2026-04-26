@@ -203,9 +203,7 @@ def values_frequency(records: list, column: str) -> dict:
     return dict(frecuencias)
 
 
-def cordinates_validation_longitud_latitude(
-    file_route: str, delimiter: str, encoding="utf8"
-) -> tuple:
+def cordinates_validation_longitud_latitude(file_route: str, delimiter: str, encoding="utf8") -> tuple:
     """
     Verifica que la longitud y latitud se encuentren en un rango de
     valores correctos. A su vez, verifica si existen valores que no
@@ -233,7 +231,7 @@ def cordinates_validation_longitud_latitude(
     return (cantidad, registros_invalidos)
 
 
-def detect_innapropiate_values(records: list, column: str, domain: list) -> list:
+def detect_innapropiate_values(records: csv.DictReader, column: str, domain: list) -> list:
     """
     Esta función recibe un archivo, un conjunto de valores y una columna.
     Si se identifican valores que no corresponden al dominio de valores
@@ -246,6 +244,7 @@ def detect_innapropiate_values(records: list, column: str, domain: list) -> list
 
     for fila in records:
         valor = fila.get(column)
+
         if valor not in domain:
             innapropiate_values.add(valor)
 
