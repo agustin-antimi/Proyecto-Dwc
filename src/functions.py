@@ -2,6 +2,8 @@ import csv
 from collections import Counter
 import random
 from datetime import datetime
+from enum import Enum
+import valid_operations
 
 ### 1.  Lectura del dataset
 
@@ -447,3 +449,4 @@ def current_date_time() -> datetime:
     """
     return datetime.now()
 
+def
