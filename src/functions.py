@@ -21,7 +21,6 @@ def open_dataset(file_route : str, delimiter: str) -> None:
             print(line)
 
 
-
 def list_columns(file_route: str, delimiter: str) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
@@ -32,7 +31,6 @@ def list_columns(file_route: str, delimiter: str) -> list:
         header = next(csv_reader)
 
     return header
-
 
 
 def index_columns(file_route: str, delimiter: str) -> dict:
@@ -53,7 +51,6 @@ def index_columns(file_route: str, delimiter: str) -> dict:
     return indices
 
 
-
 def amount_records(file_route: str, delimiter: str) -> int:
     """
     Esta funcion devuelve la cantidad total de registros del dataset
@@ -66,7 +63,6 @@ def amount_records(file_route: str, delimiter: str) -> int:
         next(csv_reader)
 
         return sum(1 for _ in csv_reader)
-    
 
 
 def null_records(file_route: str, delimiter: str) -> list:
@@ -85,7 +81,6 @@ def null_records(file_route: str, delimiter: str) -> list:
                     null_columns.add(col)
 
     return list(null_columns)
-
 
 
 def null_percentage(file_route: str, delimiter: str) -> dict:
@@ -140,7 +135,6 @@ def cordinates_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-
 def uncertantly_validation(records: csv.DictReader) -> list:
     """
     Esta funcion detecta registros donde el campo `UncertaintyInMeters`:
@@ -172,7 +166,6 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records    
 
 
-
 def count_distinct_values(records: list, column: str) -> int:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
@@ -190,7 +183,6 @@ def count_distinct_values(records: list, column: str) -> int:
     return len(valores_unicos)
 
 
-
 def values_frequency(records: list, column: str) -> dict:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
@@ -204,7 +196,6 @@ def values_frequency(records: list, column: str) -> dict:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
 
     return dict(frecuencias)
-
 
 
 def cordinates_validation_longitud_latitude(file_route: str, delimiter: str,encoding='utf8') -> tuple:
@@ -235,7 +226,6 @@ def cordinates_validation_longitud_latitude(file_route: str, delimiter: str,enco
     return  (cantidad,registros_invalidos)
 
 
-
 def detect_innapropiate_values(records: list, column: str, domain: list) -> list:
     """
     Esta función recibe un archivo, un conjunto de valores y una columna.
@@ -253,7 +243,6 @@ def detect_innapropiate_values(records: list, column: str, domain: list) -> list
             innapropiate_values.add(valor)
 
     return list(innapropiate_values)
-
 
 
 def duplicate_id(file_route: str, delimiter: str) -> dict:
@@ -277,7 +266,6 @@ def duplicate_id(file_route: str, delimiter: str) -> dict:
         print(f'Id {id_value} aparece {amount} veces')
 
     return duplicates
-
 
 
 def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
@@ -308,7 +296,6 @@ def validate_southamerica_coordinates(file_route: str, delimiter: str) -> list:
     return invalid_records
 
 
-
 ### 3. Inserción de registros en datasets
 
 def id_type(file_route: str, delimiter: str, column: str,encoding='utf-8') -> str:
@@ -332,9 +319,6 @@ def id_type(file_route: str, delimiter: str, column: str,encoding='utf-8') -> st
         else:
             return 'Aleatorio'
 
-            
-
-### 4. Actualización de registros endatasets
 
 def create_register(register_object, file_route:str,delimiter:str,column:str,encoding='utf-8') -> dict:
     """
@@ -359,6 +343,50 @@ def create_register(register_object, file_route:str,delimiter:str,column:str,enc
 
     return registro_final
 
+### 4. Actualización de registros endatasets
+
+def update_register(iterator:csv.DictReader,writer:csv.DictReader,id_column:str,id_value:str,target_column:str,update_value:str) -> bool:
+    """
+    Esta funcion dado un id y su columna, actualiza el valor
+    del campo con el nuevo valor brindado.
+    """
+    if id_column not in iterator.fieldnames:
+        print(f"Error: La columna identificadora '{id_column}' no existe.")
+        return False
+    record_found=False
+    for row in iterator:
+        if row.get(id_column) == str(id_value):
+            row[target_column] = update_value
+            record_found = True
+        writer.writerow(row)
+
+    if not record_found:
+        print(f"Aviso: No se encontró ningún registro con {id_column} = {id_value}")
+
+    return record_found
+
+def update_multiple_fields(iterator: csv.DictReader, writer: csv.DictWriter, id_column: str, id_value: str, updates: dict) -> bool:
+    """
+    Esta funcion permite actualizar varios campos de un registro
+    en una única operacion
+    """
+    if id_column not in iterator.fieldnames:
+        print(f"Error: La columna identificadora '{id_column}' no existe.")
+        return False
+    if not all(col in iterator.fieldnames for col in updates.keys()):
+        print("Error: Alguna de las columnas en el diccionario no existe en el archivo")
+        return False
+    for row in iterator:
+        if row.get(id_column) == str(id_value):
+            for key,value in updates.items():
+                row[key] = value
+            record_found = True
+        writer.writerow(row)
+    if not record_found:
+        print(f'No se encontró ningún registro con {id_column} = {id_value}"')
+
+    return record_found
+
 
 ### 5. Eliminación de registros en datasets
 def delete_record_for_atribute(iterator:csv.DictReader, writer:csv.DictWriter, column:str, atributes_to_delete:set) -> bool:
@@ -376,7 +404,6 @@ def delete_record_for_atribute(iterator:csv.DictReader, writer:csv.DictWriter, c
             writer.writerow(row)
 
     return True
-
 
 
 def filter_by_condition(file_route: str, delimiter: str, column: str, condition: str, value: str) -> list:
@@ -407,6 +434,3 @@ def filter_by_condition(file_route: str, delimiter: str, column: str, condition:
 
 
 ### 6. Registro de operaciones
-
-
-
