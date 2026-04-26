@@ -1,6 +1,7 @@
 import csv
 from collections import Counter
 import random
+from datetime import datetime
 
 ### 1.  Lectura del dataset
 
@@ -408,5 +409,10 @@ def filter_by_condition(file_route: str, delimiter: str, column: str, condition:
 
 ### 6. Registro de operaciones
 
-
+def current_date_time() -> datetime:
+    """
+    Esta funcion retorna la hora y fecha actual wn formato de tupla.
+    El orden es (year,month,day,hour,minute,second,milisecond)
+    """
+    return datetime.now()
 
