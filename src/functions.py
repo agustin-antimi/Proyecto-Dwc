@@ -92,6 +92,81 @@ def null_percentage(records: csv.DictReader) -> dict:
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
+def column_type_stats(records: csv.DictReader, column: str, type_column: str):
+    """
+    Analiza una columna según su tipo:
+    - numeric: min, max, promedio
+    - coordinate: min, max
+    - text: longitud mínima y máxima
+    """
+
+    column_values = []
+
+    for line in records:
+        value = line[column].strip()
+
+        if value != "":
+            column_values.append(value)
+
+    if not column_values:
+        return f"La columna '{column}' no tiene valores no nulos"
+
+
+    if type_column == "numeric":
+        numeric_values = []
+
+        for value in column_values:
+            try:
+                numeric_values.append(float(value))
+            except ValueError:
+                pass
+
+        if not numeric_values:
+            return f"La columna '{column}' no tiene valores numéricos válidos"
+
+        return {
+            "min": min(numeric_values),
+            "max": max(numeric_values),
+            "avg": sum(numeric_values) / len(numeric_values)
+        }
+
+    
+    if type_column == "coordinate":
+        coordinate_values = []
+
+        for value in column_values:
+            try:
+                coordinate_values.append(float(value))
+            except ValueError:
+                pass
+
+        if not coordinate_values:
+            return f"La columna '{column}' no tiene coordenadas válidas"
+
+        return {
+            "min": min(coordinate_values),
+            "max": max(coordinate_values)
+        }
+
+    
+    if type_column == "text":
+        text_lengths = [len(value) for value in column_values]
+
+        return {
+            "min_length": min(text_lengths),
+            "max_length": max(text_lengths)
+        }
+
+    return "Tipo inválido"
+
+def completely_null_columns(records: csv.DictReader) -> list:
+    """
+    Esta funcion devuelve una lista con las columnas cuyo contenido
+    es completamente nulo en todos los registros.
+    """
+    percentages = null_percentage(records)
+
+    return [col for col, percentage in percentages.items() if percentage == 100]
 
 ### 2. validacion y calidad de datos
 
