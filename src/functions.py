@@ -150,7 +150,10 @@ def column_type_stats(records: csv.DictReader, column: str, type_column: str):
 
     
     if type_column == "text":
-        text_lengths = [len(value) for value in column_values]
+        text_lengths = []
+
+        for value in column_values:
+            text_lengths.append(len(value))
 
         return {
             "min_length": min(text_lengths),
@@ -165,8 +168,11 @@ def completely_null_columns(records: csv.DictReader) -> list:
     es completamente nulo en todos los registros.
     """
     percentages = null_percentage(records)
-
-    return [col for col, percentage in percentages.items() if percentage == 100]
+    null_columns=[]
+    for col, percentage in percentages.items():
+        if percentage == 100:
+            null_columns.append(col)
+    return null_columns
 
 ### 2. validacion y calidad de datos
 
