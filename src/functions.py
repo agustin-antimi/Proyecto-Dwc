@@ -361,6 +361,54 @@ def validate_southamerica_coordinates(records: csv.DictReader) -> list:
     
     return invalid_records
 
+def latitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con latitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = coordinates_range_validation(records)
+    outside_south_america = south_america_coordinates_validation(records)
+
+    return {
+        "incomplete_latitude": [
+            record for record in incomplete_coordinates
+            if not record.get("decimalLatitude")
+        ],
+        "invalid_latitude_range": [
+            record for record in invalid_coordinates
+            if record.get("decimalLatitude")
+        ],
+        "outside_south_america_latitude": [
+            record for record in outside_south_america
+            if record.get("decimalLatitude")
+        ],
+    }
+
+def longitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con longitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = coordinates_range_validation(records)
+    outside_south_america = south_america_coordinates_validation(records)
+
+    return {
+        "incomplete_longitude": [
+            record for record in incomplete_coordinates
+            if not record.get("decimalLongitude")
+        ],
+        "invalid_longitude_range": [
+            record for record in invalid_coordinates
+            if record.get("decimalLongitude")
+        ],
+        "outside_south_america_longitude": [
+            record for record in outside_south_america
+            if record.get("decimalLongitude")
+        ],
+    }
+
 ### 3. Inserción de registros en datasets
 
 
@@ -411,6 +459,38 @@ def create_register(
 
     return registro_final
 
+def dates_validation(records: csv.DictReader, date_columns: list) -> list:
+    """
+    Esta funcion detecta registros donde alguno de los campos de fecha indicados:
+    - tenga formato invalido
+    - no pueda interpretarse como fecha
+    - sea posterior al año actual
+
+    Retorna la lista de los registros que no cumplan esa condicion.
+    """
+    incorrect_records = []
+    current_year = datetime.now().year
+
+    for record in records:
+        invalid_record = False
+
+        for column in date_columns:
+            if column in record:
+                date_str = record.get(column)
+
+                try:
+                    date = datetime.fromisoformat(str(date_str).strip())
+
+                    if date.year > current_year:
+                        invalid_record = True
+
+                except (ValueError, TypeError):
+                    invalid_record = True
+
+        if invalid_record:
+            incorrect_records.append(record)
+
+    return incorrect_records
 
 ### 4. Actualización de registros endatasets
 
