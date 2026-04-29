@@ -8,7 +8,6 @@ from src.valid_operations import OperationType
 ### 1.  Lectura del dataset
 
 
-
 def open_dataset(records: csv.DictReader) -> None:
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
@@ -23,15 +22,12 @@ def open_dataset(records: csv.DictReader) -> None:
         print(line)
 
 
-    
-
 def list_columns(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
     """
 
     return records.fieldnames
-
 
 
 def index_columns(records: csv.DictReader) -> dict:
@@ -55,7 +51,7 @@ def amount_records(records: csv.DictReader) -> int:
     next(records)
 
     return sum(1 for _ in records)
-    
+
 
 def null_records(records: csv.DictReader) -> list:
     """
@@ -234,14 +230,14 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-def count_distinct_values(records: list, column: str) -> int:
+def count_distinct_values(records: csv.DictReader, column: str) -> int:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     la cantidad de valores distintos presentes en dicha columna. Si la
     columna no existe retorna se informa al usuario.
     """
     # Se verifica que existan datos y que la columna exista en la cabecera
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         print("O bien la columna no existe en el dataset, o el mismo esta vacio")
         return 0
 
@@ -251,16 +247,16 @@ def count_distinct_values(records: list, column: str) -> int:
     return len(valores_unicos)
 
 
-def values_frequency(records: list, column: str) -> dict:
+def values_frequency(records: csv.DictReader, column: str) -> dict:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     un diccionario que informa la cantidad de veces que aparece cada
     valor en la columna.
     """
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         return {}
 
-    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna (Counter se aplica sobre una lista):
+    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
 
     return dict(frecuencias)
@@ -614,7 +610,6 @@ def delete_record_by_condition(
     return True
 
 
-
 ### 6. Registro de operaciones
 
 
@@ -636,5 +631,3 @@ def register_log(name, type, records, error=None):
 
     with open("operations.log", "a") as f:
         f.write(line)
-
-
