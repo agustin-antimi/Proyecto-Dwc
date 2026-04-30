@@ -8,7 +8,6 @@ from src.valid_operations import OperationType
 ### 1.  Lectura del dataset
 
 
-
 def open_dataset(records: csv.DictReader) -> None:
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
@@ -23,15 +22,12 @@ def open_dataset(records: csv.DictReader) -> None:
         print(line)
 
 
-    
-
 def list_columns(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
     """
 
     return records.fieldnames
-
 
 
 def index_columns(records: csv.DictReader) -> dict:
@@ -55,7 +51,7 @@ def amount_records(records: csv.DictReader) -> int:
     next(records)
 
     return sum(1 for _ in records)
-    
+
 
 def null_records(records: csv.DictReader) -> list:
     """
@@ -92,6 +88,87 @@ def null_percentage(records: csv.DictReader) -> dict:
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
+def column_type_stats(records: csv.DictReader, column: str, type_column: str):
+    """
+    Analiza una columna según su tipo:
+    - numeric: min, max, promedio
+    - coordinate: min, max
+    - text: longitud mínima y máxima
+    """
+
+    column_values = []
+
+    for line in records:
+        value = line[column].strip()
+
+        if value != "":
+            column_values.append(value)
+
+    if not column_values:
+        return f"La columna '{column}' no tiene valores no nulos"
+
+
+    if type_column == "numeric":
+        numeric_values = []
+
+        for value in column_values:
+            try:
+                numeric_values.append(float(value))
+            except ValueError:
+                pass
+
+        if not numeric_values:
+            return f"La columna '{column}' no tiene valores numéricos válidos"
+
+        return {
+            "min": min(numeric_values),
+            "max": max(numeric_values),
+            "avg": sum(numeric_values) / len(numeric_values)
+        }
+
+    
+    if type_column == "coordinate":
+        coordinate_values = []
+
+        for value in column_values:
+            try:
+                coordinate_values.append(float(value))
+            except ValueError:
+                pass
+
+        if not coordinate_values:
+            return f"La columna '{column}' no tiene coordenadas válidas"
+
+        return {
+            "min": min(coordinate_values),
+            "max": max(coordinate_values)
+        }
+
+    
+    if type_column == "text":
+        text_lengths = []
+
+        for value in column_values:
+            text_lengths.append(len(value))
+
+        return {
+            "min_length": min(text_lengths),
+            "max_length": max(text_lengths)
+        }
+
+    return "Tipo inválido"
+
+def completely_null_columns(records: csv.DictReader) -> list:
+    """
+    Esta funcion devuelve una lista con las columnas cuyo contenido
+    es completamente nulo en todos los registros.
+    """
+    percentages = null_percentage(records)
+    null_columns=[]
+    for col, percentage in percentages.items():
+        if percentage == 100:
+            null_columns.append(col)
+    return null_columns
 
 ### 2. validacion y calidad de datos
 
@@ -153,14 +230,14 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-def count_distinct_values(records: list, column: str) -> int:
+def count_distinct_values(records: csv.DictReader, column: str) -> int:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     la cantidad de valores distintos presentes en dicha columna. Si la
     columna no existe retorna se informa al usuario.
     """
     # Se verifica que existan datos y que la columna exista en la cabecera
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         print("O bien la columna no existe en el dataset, o el mismo esta vacio")
         return 0
 
@@ -170,16 +247,16 @@ def count_distinct_values(records: list, column: str) -> int:
     return len(valores_unicos)
 
 
-def values_frequency(records: list, column: str) -> dict:
+def values_frequency(records: csv.DictReader, column: str) -> dict:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     un diccionario que informa la cantidad de veces que aparece cada
     valor en la columna.
     """
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         return {}
 
-    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna (Counter se aplica sobre una lista):
+    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
 
     return dict(frecuencias)
@@ -280,6 +357,54 @@ def validate_southamerica_coordinates(records: csv.DictReader) -> list:
     
     return invalid_records
 
+def latitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con latitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = coordinates_range_validation(records)
+    outside_south_america = south_america_coordinates_validation(records)
+
+    return {
+        "incomplete_latitude": [
+            record for record in incomplete_coordinates
+            if not record.get("decimalLatitude")
+        ],
+        "invalid_latitude_range": [
+            record for record in invalid_coordinates
+            if record.get("decimalLatitude")
+        ],
+        "outside_south_america_latitude": [
+            record for record in outside_south_america
+            if record.get("decimalLatitude")
+        ],
+    }
+
+def longitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con longitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = coordinates_range_validation(records)
+    outside_south_america = south_america_coordinates_validation(records)
+
+    return {
+        "incomplete_longitude": [
+            record for record in incomplete_coordinates
+            if not record.get("decimalLongitude")
+        ],
+        "invalid_longitude_range": [
+            record for record in invalid_coordinates
+            if record.get("decimalLongitude")
+        ],
+        "outside_south_america_longitude": [
+            record for record in outside_south_america
+            if record.get("decimalLongitude")
+        ],
+    }
+
 ### 3. Inserción de registros en datasets
 
 
@@ -330,6 +455,38 @@ def create_register(
 
     return registro_final
 
+def dates_validation(records: csv.DictReader, date_columns: list) -> list:
+    """
+    Esta funcion detecta registros donde alguno de los campos de fecha indicados:
+    - tenga formato invalido
+    - no pueda interpretarse como fecha
+    - sea posterior al año actual
+
+    Retorna la lista de los registros que no cumplan esa condicion.
+    """
+    incorrect_records = []
+    current_year = datetime.now().year
+
+    for record in records:
+        invalid_record = False
+
+        for column in date_columns:
+            if column in record:
+                date_str = record.get(column)
+
+                try:
+                    date = datetime.fromisoformat(str(date_str).strip())
+
+                    if date.year > current_year:
+                        invalid_record = True
+
+                except (ValueError, TypeError):
+                    invalid_record = True
+
+        if invalid_record:
+            incorrect_records.append(record)
+
+    return incorrect_records
 
 ### 4. Actualización de registros endatasets
 
@@ -453,7 +610,6 @@ def delete_record_by_condition(
     return True
 
 
-
 ### 6. Registro de operaciones
 
 
@@ -475,5 +631,3 @@ def register_log(name, type, records, error=None):
 
     with open("operations.log", "a") as f:
         f.write(line)
-
-

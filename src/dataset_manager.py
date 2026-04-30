@@ -6,7 +6,7 @@ class DatasetManager():
     """
     La clase ayuda con el manejo de datasets.
 
-    Atribtos:
+    Atributos:
         path: obj Path que utilizara la instancia para realizar las operaciones
         pertinentes.
 
