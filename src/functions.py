@@ -262,7 +262,7 @@ def values_frequency(records: csv.DictReader, column: str) -> dict:
     return dict(frecuencias)
 
 
-def cordinates_validation_longitud_latitude(file_route: str, delimiter: str, encoding="utf8") -> tuple:
+def cordinates_validation_longitud_latitude(records:csv.DictReader) -> tuple:
     """
     Verifica que la longitud y latitud se encuentren en un rango de
     valores correctos. A su vez, verifica si existen valores que no
@@ -272,21 +272,26 @@ def cordinates_validation_longitud_latitude(file_route: str, delimiter: str, enc
     """
     cantidad = 0
     registros_invalidos = []
-    with open(file_route, "r", encoding=encoding) as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        for elemento in csv_reader:
-            try:
-                lat = float(elemento.get("decimalLatitude"))
-                lon = float(elemento.get("decimalLongitude"))
-                if lat < -90 or lat > 90 or lon < -180 or lon > 180:
-                    registros_invalidos.append(elemento)
-                    cantidad += 1
-            except ValueError:
+
+    if records.fieldnames is None \
+    or "decimalLatitude" not in records.fieldnames \
+    or "decimalLongitude" not in records.fieldnames:
+        print('No se encontraron las columnas de latitud o longitud')
+        return(0,[])
+    
+    for elemento in records:
+        try:
+            lat = float(elemento.get("decimalLatitude"))
+            lon = float(elemento.get("decimalLongitude"))
+            if lat < -90 or lat > 90 or lon < -180 or lon > 180:
                 registros_invalidos.append(elemento)
                 cantidad += 1
-            except TypeError:
-                registros_invalidos.append(elemento)
-                cantidad += 1
+        except ValueError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
+        except TypeError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
     return (cantidad, registros_invalidos)
 
 
@@ -296,7 +301,8 @@ def detect_innapropiate_values(records: csv.DictReader, column: str, domain: lis
     Si se identifican valores que no corresponden al dominio de valores
     posibles, se guardan en una lista y se retornan.
     """
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
+        print(f"La columna '{column}' no existe en el dataset o está vacío")
         return []
 
     innapropiate_values = set()
