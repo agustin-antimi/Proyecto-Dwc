@@ -61,7 +61,7 @@ def null_records(records: csv.DictReader) -> list:
     null_columns = set()
 
     for line in records:
-     null_columns.update(col for col, value in line.items() if value == "")
+        null_columns.update(col for col, value in line.items() if value == "")
 
     return list(null_columns)
 
