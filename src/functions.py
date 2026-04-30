@@ -414,49 +414,57 @@ def longitude_validation(records: list) -> dict:
 ### 3. Inserción de registros en datasets
 
 
-def id_type(file_route: str, delimiter: str, column: str, encoding="utf-8") -> str:
+def id_type(ids_list) -> str:
     """
-    Esta funcion verifica si el id de un archivo es autoincremental
-    o es un valor aleatorio.
+    Esta funcion verifica a partir de una lista de IDs
+    si son incrementales o aleatorios
     """
-    lista_ids = []
-    with open(file_route, "r", encoding=encoding) as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        for elemento in csv_reader:
-            valor_id = elemento.get(column)
-            lista_ids.append(valor_id)
-        try:
-            lista_ids = [int(elemento) for elemento in lista_ids]
-        except ValueError:
-            return "Aleatorio"
-        lista_autoincremental = list(range(lista_ids[0], len(lista_ids) + lista_ids[0]))
-        if lista_ids == lista_autoincremental:
-            return "Autoincremental"
-        else:
-            return "Aleatorio"
+    if not ids_list:
+        return "Autoincremental"
+
+    try:
+        lista_ints = [int(elemento) for elemento in ids_list]
+    except (ValueError,TypeError):
+        return "Aleatorio"
+
+    lista_autoincremental = list(range(lista_ints[0], len(lista_ints) + lista_ints[0]))
+
+    if lista_ints == lista_autoincremental:
+        return "Autoincremental"
+    else:
+        return "Aleatorio"
 
 
-def create_register(
-    register_object, file_route: str, delimiter: str, column: str, encoding="utf-8"
-) -> dict:
+def create_register(records: csv.DictReader,register_object, column:str) -> dict:
     """
     Esta funcion retorna el registro listo para ser
     insertado en el archivo correspondiente.
     """
     registro_final = register_object.columns.copy()
-    tipo_id = id_type(file_route, delimiter, column, encoding)
+
+    if records.fieldnames is None or column not in records.fieldnames:
+        print(f'No se encontro la columna: {column} por lo que se asignaráun ID aleatorio')
+        registro_final[column] = random.randint(1,99999)
+        return registro_final
+
+    lista_ids = []
+    ultimo_id = 0
+
+    for elemento in records:
+        valor_id = elemento.get(column)
+        if valor_id:
+            lista_ids.append(valor_id)
+            try:
+                ultimo_id = int(valor_id)
+            except ValueError:
+                pass
+    tipo_id = id_type(lista_ids)
+
     if tipo_id == "Autoincremental":
-        ultimo_id = 0
-        with open(file_route, "r", encoding=encoding) as file:
-            csv_reader = csv.DictReader(file, delimiter=delimiter)
-            for elemento in csv_reader:
-                valor_id = elemento.get(column)
-                if valor_id is not None:
-                    ultimo_id = int(valor_id)
         nuevo_id = ultimo_id + 1
     else:
         nuevo_id = random.randint(1, 999999)
-
+    
     registro_final[column] = nuevo_id
 
     return registro_final
