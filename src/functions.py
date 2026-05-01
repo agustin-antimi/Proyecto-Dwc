@@ -462,7 +462,7 @@ def quality_resume(manager: DatasetManager, essential_fields: list) -> tuple[str
     invalid_coordinates = manager.read(cordinates_validation)
     invalid_dates = manager.read(dates_validation)
     duplicate_records = manager.read(duplicate_id)
-    incomplete_taxonomy = manager.read(taxonomy_validation,essential_fields) # Se asume esta funcion en el manager
+    incomplete_taxonomy = manager.read(taxonomy_validation,essential_fields)
 
     result = {
         "len": total_len,
@@ -696,6 +696,80 @@ def delete_record_by_condition(
 
     return True
 
+
+def get_invalid_ids(manager: DatasetManager, id_col: str, essential_fields: list, date_cols: list, results: dict) -> set:
+    """
+    funcion que en base a un diccionario con listas de registros invalidos, obtiene su id.
+    """ 
+    invalid_ids = set()
+
+    # Procesamos las listas de registros invalidos del diccionario
+    keys_with_lists = ["invalid_coordinates", "invalid_dates", "incomplete_taxonomy"]
+    
+    for key in keys_with_lists:
+        record_list = results.get(key, [])
+        
+        for record in record_list:
+            val = record.get(id_col)
+        
+            if val:
+                invalid_ids.add(val)
+
+    # Procesamos los duplicados (que vienen como dict de IDs: cantidad)
+    invalid_duplicates = results.get("duplicated_records", {})
+    for dup_id in invalid_duplicates.keys():
+        invalid_ids.add(dup_id)
+
+    return invalid_ids
+
+
+
+def sanitize_automatic(manager: DatasetManager, id_col: str, essential_fields: list, date_cols: list):
+    """
+    Sanitiza el dataset.
+    
+    Parametros:
+        manager: Instancia se encarga de manejar las operaciones de datasets.
+        id_col: Columna que sera la id
+        essential_fields: Columnas que se consideran esenciales para que la informacion taxonomica este completa
+        date_cols: Columnas que representan  fehcas
+
+    Retorno:
+        succes sera un bool que es el retrono de la funcion que elimina registros   
+    """
+    
+    # Obtenemos los resultados de calidad para el informe
+    _, results = quality_resume(manager, essential_fields)
+    
+    # Obtenemos el conjunto de IDs unicos a eliminar
+    ids_to_remove = get_invalid_ids(manager, id_col, essential_fields, date_cols,results)
+
+    # Ordenamos al manager procesar la eliminacion
+    # Simplemente pasamos la funcion de eliminacion y los argumentos necesarios.
+    success = manager.process(
+        delete_record_for_atribute,
+        column=id_col,
+        atributes_to_delete=ids_to_remove
+    )
+
+    # Informe de resultados 
+    if success:
+        total = results.get("len", 0)
+        eliminados = len(ids_to_remove)
+        porcentaje = (eliminados / total * 100) if total > 0 else 0
+        
+        print("="*40)
+        print("REPORTE DE SANITIZACION AUTOMATICA")
+        print(f"- Registros eliminados: {eliminados}")
+        print(f"- Porcentaje sobre el total: {porcentaje:.2f}%")
+        print("- Motivos de eliminacion:")
+        print(f"  * Problemas de coordenadas: {len(results.get('invalid_coordinates', []))}")
+        print(f"  * Problemas de fechas: {len(results.get('invalid_dates', []))}")
+        print(f"  * Duplicados detectados: {len(results.get('duplicated_records', {}))}")
+        print(f"  * Taxonomia incompleta: {len(results.get('incomplete_taxonomy', []))}")
+        print("="*40)
+    
+    return success
 
 ### 6. Registro de operaciones
 
