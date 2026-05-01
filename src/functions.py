@@ -492,8 +492,60 @@ def dates_validation(records: csv.DictReader, date_columns: list) -> list:
 
     return incorrect_records
 
-### 4. Actualización de registros endatasets
 
+git def validate_record_before_insert(record, fieldnames: list, date_columns=None) -> list:
+    """
+    4.C - Valida un registro antes de insertarlo.
+
+    Retorna:
+        [] si es válido
+        lista de errores si hay problemas
+    """
+    errors = []
+
+    if date_columns is None:
+        date_columns = ["eventDate"]
+
+    record_data = record.columns
+    records = [record_data]
+
+    # 1. Validar latitud y longitud juntas
+    if cordinates_validation(records):
+        errors.append("Latitud y longitud deben informarse juntas.")
+
+    # 2. Validar fechas
+    if dates_validation(records, date_columns):
+        errors.append("Alguna fecha tiene formato inválido o es futura.")
+
+    return errors
+
+### 4. Actualización de registros endatasets
+def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> list:
+    """
+    Retorna los registros que cumplen un conjunto de condiciones.
+
+    conditions: {columna: valor}
+    """
+
+    results = []
+
+    # Validar columnas
+    if not all(col in iterator.fieldnames for col in conditions.keys()):
+        print("Error: alguna columna no existe.")
+        return results
+
+    for row in iterator:
+        match = True
+
+        for col, value in conditions.items():
+            if row.get(col) != str(value):
+                match = False
+                break
+
+        if match:
+            results.append(row)
+
+    return results
 
 def update_register(
     iterator: csv.DictReader,
