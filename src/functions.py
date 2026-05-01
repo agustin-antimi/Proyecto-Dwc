@@ -4,6 +4,8 @@ import random
 from datetime import datetime
 from enum import Enum
 from src.valid_operations import OperationType
+from typing import Any
+from dataset_manager import DatasetManager
 
 ### 1.  Lectura del dataset
 
@@ -410,6 +412,77 @@ def longitude_validation(records: list) -> dict:
             if record.get("decimalLongitude")
         ],
     }
+
+
+
+def taxonomy_validation(records: csv.DictReader, essential_fields: list) -> list:
+    """
+    Detecta registros donde falte informacion taxonomica basica.
+    El parametro essential_fields, debe ser una lista donde se muestren las columnas necesarias para que la informacion
+    este compelta.
+    """
+    incomplete_records = []
+    
+    # Lista de campos esenciales para considerar la taxonomia "completa"
+    essential_fields_list = essential_fields
+
+    for record in records:
+        # Verificamos si alguno de los campos esenciales esta vacio o es nulo
+        is_incomplete = any(not record.get(field) or record.get(field).strip() == "" 
+                            for field in essential_fields_list)
+        
+        if is_incomplete:
+            incomplete_records.append(record)
+
+    return incomplete_records
+
+
+
+def quality_resume(manager: DatasetManager, essential_fields: list) -> tuple[str, dict[str, Any]]:
+    """
+    Esta funcion genera un resumen de la calidad del dataset.
+    Teniendo en cuenta:
+        cantidad total de registros
+        registros con coordenadas inválidas
+        registros con fechas inválidas
+        registros duplicados
+        registros con información taxonómica incompleta
+
+    Parametros
+        manager: Recibe la instancia del dataset a evaluar.
+        essential_fields: Debe ser una lista donde se muestren las columnas necesarias para que la informacion
+        este compelta.
+
+    Retorna:
+        Retorna un fstring con la informacion ademas de un diccionario, donde las keys
+        es la infromacion y los values es el resultado.
+    """
+    # Utilizamos el manager para ejecutar cada funcion
+    total_len = manager.read(amount_records)
+    invalid_coordinates = manager.read(cordinates_validation)
+    invalid_dates = manager.read(dates_validation)
+    duplicate_records = manager.read(duplicate_id)
+    incomplete_taxonomy = manager.read(taxonomy_validation,essential_fields) # Se asume esta funcion en el manager
+
+    result = {
+        "len": total_len,
+        "invalid_coordinates": invalid_coordinates,
+        "invalid_dates": invalid_dates,
+        "duplicated_records": duplicate_records,
+        "incomplete_taxonomy": incomplete_taxonomy
+    }
+
+    # Generacion del reporte detallado
+    report = (
+        f"RESUMEN DE CALIDAD:\n"
+        f"- Total de registros: {total_len}\n"
+        f"- Coordenadas invalidas: {len(invalid_coordinates)}\n"
+        f"- Fechas invalidas: {len(invalid_dates)}\n"
+        f"- Registros duplicados: {len(duplicate_records)}\n"
+        f"- Taxonomia incompleta: {len(incomplete_taxonomy)}"
+    )
+
+    return report, result
 
 ### 3. Inserción de registros en datasets
 
