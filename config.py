@@ -11,7 +11,8 @@ ROOTS = {
     'raw_xeno-canto_dataset': BASE_DIR / 'raw_datasets' / 'raw_xeno-canto_dataset.csv',
     'processed_iadiza_dataset': BASE_DIR / "processed_datasets" / 'processed_iadiza_dataset.csv',
     'processed_inature_dataset': BASE_DIR / "processed_datasets" / 'processed_inature_dataset.csv',
-    'processed_xeno-canto_dataset': BASE_DIR / "processed_datasets" / 'processed_xeno-canto_dataset.csv'
+    'processed_xeno-canto_dataset': BASE_DIR / "processed_datasets" / 'processed_xeno-canto_dataset.csv',
+    'logs' : BASE_DIR / "operations.log"
 }
 
 # Bucle para crear las carpetas automaticamente de forma segura

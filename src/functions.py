@@ -697,6 +697,7 @@ def delete_record_by_condition(
     return True
 
 
+
 def get_invalid_ids(manager: DatasetManager, id_col: str, essential_fields: list, date_cols: list, results: dict) -> set:
     """
     funcion que en base a un diccionario con listas de registros invalidos, obtiene su id.
