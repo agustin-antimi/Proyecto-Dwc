@@ -1,0 +1,25 @@
+from pathlib import Path
+
+# BASE_DIR es la ruta absoluta al directorio donde esta guardado config.py
+# resolve() elimina cualquier ambiguedad y asegura la ruta completa en cualquier OS
+BASE_DIR = Path(__file__).resolve().parent
+
+# Diccionario con todas las rutas del proyecto
+ROOTS = {
+    'raw_iadiza_dataset': BASE_DIR / 'raw_datasets'  / 'raw_iadiza_dataset.csv',
+    'raw_inature_dataset': BASE_DIR / 'raw_datasets'  / 'raw_inature_dataset.csv',
+    'raw_xeno-canto_dataset': BASE_DIR / 'raw_datasets' / 'raw_xeno-canto_dataset.csv',
+    'processed_iadiza_dataset': BASE_DIR / "processed_datasets" / 'processed_iadiza_dataset.csv',
+    'processed_inature_dataset': BASE_DIR / "processed_datasets" / 'processed_inature_dataset.csv',
+    'processed_xeno-canto_dataset': BASE_DIR / "processed_datasets" / 'processed_xeno-canto_dataset.csv',
+    'logs' : BASE_DIR / "operations.log"
+}
+
+# Bucle para crear las carpetas automaticamente de forma segura
+for name, root in ROOTS.items():
+    # crea la carpeta si no existe
+    root.parent.mkdir(parents=True, exist_ok=True)
+    # evita sobreescribir si ya existe
+    if not root.exists():                            
+        # crea el archivo vacío
+        root.touch()                                 
