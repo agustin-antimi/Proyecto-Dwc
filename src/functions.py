@@ -6,6 +6,7 @@ from enum import Enum
 from src.valid_operations import OperationType
 from typing import Any
 from src.dataset_manager import DatasetManager
+from src.record_manager import Record
 
 ### 1.  Lectura del dataset
 
@@ -653,6 +654,40 @@ def create_record(records: csv.DictReader, register_object, column: str) -> dict
     return registro_final
 
 
+def insert_record(
+    iterator: csv.DictReader,
+    writer: csv.DictWriter,
+) -> bool:
+    """
+    Lee el dataset original, agrega un registro ingresado por teclado
+    y lo escribe en el writer (processed_datasets).
+    Retorna True si el registro es válido y fue insertado.
+    """
+    if not iterator.fieldnames:
+        return False
+
+    records = list(iterator)
+    non_id_columns = iterator.fieldnames[1:]
+
+    # 4B - registro vacío
+    record = Record(non_id_columns)
+
+    # completamos con el input del usuario
+    values = {col: input(f'{col}: ') for col in non_id_columns}
+    record.add_values(values)
+
+    # 4C - validación
+    if not validate_record_before_insert(record):
+        print("El registro no es válido, no se insertó.")
+        return False
+
+    # 4D - agrega ID y retorna dict listo para el CSV
+    final_record = create_record(records, record, iterator.fieldnames[0])
+
+    writer.writeheader()
+    writer.writerows(records + [final_record])
+
+    return True
 
 
 ### 4. Actualización de registros endatasets
