@@ -4,9 +4,10 @@ import random
 from datetime import datetime
 from enum import Enum
 from src.valid_operations import OperationType
+from typing import Any
+from src.dataset_manager import DatasetManager
 
 ### 1.  Lectura del dataset
-
 
 
 def open_dataset(records: csv.DictReader) -> None:
@@ -19,11 +20,9 @@ def open_dataset(records: csv.DictReader) -> None:
     for i, line in enumerate(records):
         if i == 10:
             break
-        
+
         print(line)
 
-
-    
 
 def list_columns(records: csv.DictReader) -> list:
     """
@@ -33,10 +32,9 @@ def list_columns(records: csv.DictReader) -> list:
     return records.fieldnames
 
 
-
 def index_columns(records: csv.DictReader) -> dict:
     """
-    Esta funcion devuelve el indice de cada columna 
+    Esta funcion devuelve el indice de cada columna
     """
 
     indices = {}
@@ -55,17 +53,17 @@ def amount_records(records: csv.DictReader) -> int:
     next(records)
 
     return sum(1 for _ in records)
-    
+
 
 def null_records(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve una lista con las columnas que tienen al menos un registro nulo
     """
-  
+
     null_columns = set()
 
     for line in records:
-     null_columns.update(col for col, value in line.items() if value == "")
+        null_columns.update(col for col, value in line.items() if value == "")
 
     return list(null_columns)
 
@@ -74,7 +72,7 @@ def null_percentage(records: csv.DictReader) -> dict:
     """
     Esta funcion devuelve el porcentaje de registros nulos que tiene cada columna
     """
-  
+
     null_columns = {col: 0 for col in records.fieldnames}
 
     total_records = 0
@@ -85,10 +83,9 @@ def null_percentage(records: csv.DictReader) -> dict:
         for col, value in line.items():
             null_columns[col] += 1 if value == "" else 0
 
-
     if total_records == 0:
         return {}
-    
+
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
@@ -111,7 +108,6 @@ def column_type_stats(records: csv.DictReader, column: str, type_column: str):
     if not column_values:
         return f"La columna '{column}' no tiene valores no nulos"
 
-
     if type_column == "numeric":
         numeric_values = []
 
@@ -127,10 +123,9 @@ def column_type_stats(records: csv.DictReader, column: str, type_column: str):
         return {
             "min": min(numeric_values),
             "max": max(numeric_values),
-            "avg": sum(numeric_values) / len(numeric_values)
+            "avg": sum(numeric_values) / len(numeric_values),
         }
 
-    
     if type_column == "coordinate":
         coordinate_values = []
 
@@ -143,24 +138,18 @@ def column_type_stats(records: csv.DictReader, column: str, type_column: str):
         if not coordinate_values:
             return f"La columna '{column}' no tiene coordenadas válidas"
 
-        return {
-            "min": min(coordinate_values),
-            "max": max(coordinate_values)
-        }
+        return {"min": min(coordinate_values), "max": max(coordinate_values)}
 
-    
     if type_column == "text":
         text_lengths = []
 
         for value in column_values:
             text_lengths.append(len(value))
 
-        return {
-            "min_length": min(text_lengths),
-            "max_length": max(text_lengths)
-        }
+        return {"min_length": min(text_lengths), "max_length": max(text_lengths)}
 
     return "Tipo inválido"
+
 
 def completely_null_columns(records: csv.DictReader) -> list:
     """
@@ -168,13 +157,27 @@ def completely_null_columns(records: csv.DictReader) -> list:
     es completamente nulo en todos los registros.
     """
     percentages = null_percentage(records)
-    null_columns=[]
+    null_columns = []
     for col, percentage in percentages.items():
         if percentage == 100:
             null_columns.append(col)
     return null_columns
 
+
 ### 2. validacion y calidad de datos
+
+def is_valid_coord(val):
+    """
+    Funcion auxiliar que decide si un valor es numerico
+    """
+    if val is None:
+        return False
+    try:
+        float(val)
+        return True
+    except ValueError:
+        return False
+            
 
 
 def cordinates_validation(records: csv.DictReader) -> list:
@@ -186,18 +189,14 @@ def cordinates_validation(records: csv.DictReader) -> list:
     # Lista donde se alamcenan los registros incompletos.
     incomplete_records = []
 
-    # iteracion sobre registros
     for record in records:
-        lat = record.get("decimalLatitude")
-        lon = record.get("decimalLongitude")
+        lat_raw = record.get("decimalLatitude")
+        lon_raw = record.get("decimalLongitude")
 
-        # Evaluamos si el valor existe
-        lat_exist = bool(lat and str(lat).strip())
-        lon_exist = bool(lon and str(lon).strip())
+        lat_exists = is_valid_coord(lat_raw)
+        lon_exists = is_valid_coord(lon_raw)
 
-        # Si la existencia de latitud es diferente a la de longitud
-        # significa que falta uno de los dos
-        if lat_exist != lon_exist:
+        if lat_exists != lon_exists:
             incomplete_records.append(record)
 
     return incomplete_records
@@ -234,14 +233,14 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-def count_distinct_values(records: list, column: str) -> int:
+def count_distinct_values(records: csv.DictReader, column: str) -> int:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     la cantidad de valores distintos presentes en dicha columna. Si la
     columna no existe retorna se informa al usuario.
     """
     # Se verifica que existan datos y que la columna exista en la cabecera
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         print("O bien la columna no existe en el dataset, o el mismo esta vacio")
         return 0
 
@@ -251,56 +250,73 @@ def count_distinct_values(records: list, column: str) -> int:
     return len(valores_unicos)
 
 
-def values_frequency(records: list, column: str) -> dict:
+def values_frequency(records: csv.DictReader, column: str) -> dict:
     """
     Esta función recibe un archivo y el nombre de una columna. Retorna
     un diccionario que informa la cantidad de veces que aparece cada
     valor en la columna.
     """
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
         return {}
 
-    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna (Counter se aplica sobre una lista):
+    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
 
     return dict(frecuencias)
 
 
-def cordinates_validation_longitud_latitude(file_route: str, delimiter: str, encoding="utf8") -> tuple:
+def longitud_latitude_cordinates_validation(records: csv.DictReader) -> tuple:
     """
     Verifica que la longitud y latitud se encuentren en un rango de
     valores correctos. A su vez, verifica si existen valores que no
-    pueden convertirse a numeros. Retorna en una tupla con el
-    formato: tupla = (cantidad_invalidos,lista_registros_invalidos)
+    pueden convertirse a numeros. Retorna la cantidad de refstros invalidos,
+    y los registros en formato de una tupla con el
+    tupla = (cantidad_invalidos,lista_registros_invalidos)
     --> Pendiente
     """
     cantidad = 0
     registros_invalidos = []
-    with open(file_route, "r", encoding=encoding) as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        for elemento in csv_reader:
-            try:
-                lat = float(elemento.get("decimalLatitude"))
-                lon = float(elemento.get("decimalLongitude"))
-                if lat < -90 or lat > 90 or lon < -180 or lon > 180:
-                    registros_invalidos.append(elemento)
-                    cantidad += 1
-            except ValueError:
+
+    if (
+        records.fieldnames is None
+        or "decimalLatitude" not in records.fieldnames
+        or "decimalLongitude" not in records.fieldnames
+    ):
+        print("No se encontraron las columnas de latitud o longitud")
+
+        return (0, [])
+
+    for elemento in records:
+
+        try:
+            lat = float(elemento.get("decimalLatitude"))
+            lon = float(elemento.get("decimalLongitude"))
+
+            if lat < -90 or lat > 90 or lon < -180 or lon > 180:
                 registros_invalidos.append(elemento)
                 cantidad += 1
-            except TypeError:
-                registros_invalidos.append(elemento)
-                cantidad += 1
+
+        except ValueError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
+
+        except TypeError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
+
     return (cantidad, registros_invalidos)
 
 
-def detect_innapropiate_values(records: csv.DictReader, column: str, domain: list) -> list:
+def detect_innapropiate_values(
+    records: csv.DictReader, column: str, domain: list
+) -> list:
     """
     Esta función recibe un archivo, un conjunto de valores y una columna.
     Si se identifican valores que no corresponden al dominio de valores
     posibles, se guardan en una lista y se retornan.
     """
-    if not records or column not in records[0]:
+    if records.fieldnames is None or column not in records.fieldnames:
+        print(f"La columna '{column}' no existe en el dataset o está vacío")
         return []
 
     innapropiate_values = set()
@@ -326,10 +342,10 @@ def duplicate_id(records: csv.DictReader) -> dict:
 
     duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
 
-    print(f'cantidad de registros duplicados: {len(duplicates)}')
+    print(f"cantidad de registros duplicados: {len(duplicates)}")
 
     for id_value, amount in duplicates.items():
-        print(f'Id {id_value} aparece {amount} veces')
+        print(f"Id {id_value} aparece {amount} veces")
 
     return duplicates
 
@@ -358,8 +374,8 @@ def validate_southamerica_coordinates(records: csv.DictReader) -> list:
         except ValueError:
             invalid_records.append(line)
 
-    
     return invalid_records
+
 
 def latitude_validation(records: list) -> dict:
     """
@@ -372,18 +388,18 @@ def latitude_validation(records: list) -> dict:
 
     return {
         "incomplete_latitude": [
-            record for record in incomplete_coordinates
+            record
+            for record in incomplete_coordinates
             if not record.get("decimalLatitude")
         ],
         "invalid_latitude_range": [
-            record for record in invalid_coordinates
-            if record.get("decimalLatitude")
+            record for record in invalid_coordinates if record.get("decimalLatitude")
         ],
         "outside_south_america_latitude": [
-            record for record in outside_south_america
-            if record.get("decimalLatitude")
+            record for record in outside_south_america if record.get("decimalLatitude")
         ],
     }
+
 
 def longitude_validation(records: list) -> dict:
     """
@@ -396,61 +412,144 @@ def longitude_validation(records: list) -> dict:
 
     return {
         "incomplete_longitude": [
-            record for record in incomplete_coordinates
+            record
+            for record in incomplete_coordinates
             if not record.get("decimalLongitude")
         ],
         "invalid_longitude_range": [
-            record for record in invalid_coordinates
-            if record.get("decimalLongitude")
+            record for record in invalid_coordinates if record.get("decimalLongitude")
         ],
         "outside_south_america_longitude": [
-            record for record in outside_south_america
-            if record.get("decimalLongitude")
+            record for record in outside_south_america if record.get("decimalLongitude")
         ],
     }
+
+
+def taxonomy_validation(records: csv.DictReader, essential_fields: list) -> list:
+    """
+    Detecta registros donde falte informacion taxonomica basica.
+    El parametro essential_fields, debe ser una lista donde se muestren las columnas necesarias para que la informacion
+    este compelta.
+    """
+    incomplete_records = []
+
+    # Lista de campos esenciales para considerar la taxonomia "completa"
+    essential_fields_list = essential_fields
+
+    for record in records:
+        # Verificamos si alguno de los campos esenciales esta vacio o es nulo
+        is_incomplete = any(
+            not record.get(field) or record.get(field).strip() == ""
+            for field in essential_fields_list
+        )
+
+        if is_incomplete:
+            incomplete_records.append(record)
+
+    return incomplete_records
+
+
+def quality_resume(
+    manager: DatasetManager, essential_fields: list, date_column: str
+) -> tuple[str, dict[str, Any]]:
+    """
+    Esta funcion genera un resumen de la calidad del dataset.
+    Teniendo en cuenta:
+        cantidad total de registros
+        registros con coordenadas inválidas
+        registros con fechas inválidas
+        registros duplicados
+        registros con información taxonómica incompleta
+
+    Parametros
+        manager: Recibe la instancia del dataset a evaluar.
+        essential_fields: Debe ser una lista donde se muestren las columnas necesarias para que la informacion
+        este compelta.
+
+    Retorna:
+        Retorna un fstring con la informacion ademas de un diccionario, donde las keys
+        es la infromacion y los values es el resultado.
+    """
+    # Utilizamos el manager para ejecutar cada funcion
+    total_len = manager.read(amount_records)
+    invalid_coordinates = manager.read(cordinates_validation)
+    invalid_dates = manager.read(dates_validation, date_column)
+    duplicate_records = manager.read(duplicate_id)
+    incomplete_taxonomy = manager.read(taxonomy_validation, essential_fields)
+
+    result = {
+        "len": total_len,
+        "invalid_coordinates": invalid_coordinates,
+        "invalid_dates": invalid_dates,
+        "duplicated_records": duplicate_records,
+        "incomplete_taxonomy": incomplete_taxonomy,
+    }
+
+    # Generacion del reporte detallado
+    report = (
+        f"RESUMEN DE CALIDAD:\n"
+        f"- Total de registros: {total_len}\n"
+        f"- Coordenadas invalidas: {len(invalid_coordinates)}\n"
+        f"- Fechas invalidas: {len(invalid_dates)}\n"
+        f"- Registros duplicados: {len(duplicate_records)}\n"
+        f"- Taxonomia incompleta: {len(incomplete_taxonomy)}"
+    )
+
+    return report, result
+
 
 ### 3. Inserción de registros en datasets
 
 
-def id_type(file_route: str, delimiter: str, column: str, encoding="utf-8") -> str:
+def id_type(ids_list) -> str:
     """
-    Esta funcion verifica si el id de un archivo es autoincremental
-    o es un valor aleatorio.
+    Esta funcion verifica a partir de una lista de IDs
+    si son incrementales o aleatorios
     """
-    lista_ids = []
-    with open(file_route, "r", encoding=encoding) as file:
-        csv_reader = csv.DictReader(file, delimiter=delimiter)
-        for elemento in csv_reader:
-            valor_id = elemento.get(column)
-            lista_ids.append(valor_id)
-        try:
-            lista_ids = [int(elemento) for elemento in lista_ids]
-        except ValueError:
-            return "Aleatorio"
-        lista_autoincremental = list(range(lista_ids[0], len(lista_ids) + lista_ids[0]))
-        if lista_ids == lista_autoincremental:
-            return "Autoincremental"
-        else:
-            return "Aleatorio"
+    if not ids_list:
+        return "Autoincremental"
+
+    try:
+        lista_ints = [int(elemento) for elemento in ids_list]
+    except (ValueError, TypeError):
+        return "Aleatorio"
+
+    lista_autoincremental = list(range(lista_ints[0], len(lista_ints) + lista_ints[0]))
+
+    if lista_ints == lista_autoincremental:
+        return "Autoincremental"
+    else:
+        return "Aleatorio"
 
 
-def create_register(
-    register_object, file_route: str, delimiter: str, column: str, encoding="utf-8"
-) -> dict:
+def create_record(records: csv.DictReader, register_object, column: str) -> dict:
     """
     Esta funcion retorna el registro listo para ser
     insertado en el archivo correspondiente.
     """
     registro_final = register_object.columns.copy()
-    tipo_id = id_type(file_route, delimiter, column, encoding)
+
+    if records.fieldnames is None or column not in records.fieldnames:
+        print(
+            f"No se encontro la columna: {column} por lo que se asignaráun ID aleatorio"
+        )
+        registro_final[column] = random.randint(1, 99999)
+        return registro_final
+
+    lista_ids = []
+    ultimo_id = 0
+
+    for elemento in records:
+        valor_id = elemento.get(column)
+        if valor_id:
+            lista_ids.append(valor_id)
+            try:
+                ultimo_id = int(valor_id)
+            except ValueError:
+                pass
+    tipo_id = id_type(lista_ids)
+
     if tipo_id == "Autoincremental":
-        ultimo_id = 0
-        with open(file_route, "r", encoding=encoding) as file:
-            csv_reader = csv.DictReader(file, delimiter=delimiter)
-            for elemento in csv_reader:
-                valor_id = elemento.get(column)
-                if valor_id is not None:
-                    ultimo_id = int(valor_id)
         nuevo_id = ultimo_id + 1
     else:
         nuevo_id = random.randint(1, 999999)
@@ -458,6 +557,7 @@ def create_register(
     registro_final[column] = nuevo_id
 
     return registro_final
+
 
 def dates_validation(records: csv.DictReader, date_columns: list) -> list:
     """
@@ -493,59 +593,8 @@ def dates_validation(records: csv.DictReader, date_columns: list) -> list:
     return incorrect_records
 
 
-git def validate_record_before_insert(record, fieldnames: list, date_columns=None) -> list:
-    """
-    4.C - Valida un registro antes de insertarlo.
-
-    Retorna:
-        [] si es válido
-        lista de errores si hay problemas
-    """
-    errors = []
-
-    if date_columns is None:
-        date_columns = ["eventDate"]
-
-    record_data = record.columns
-    records = [record_data]
-
-    # 1. Validar latitud y longitud juntas
-    if cordinates_validation(records):
-        errors.append("Latitud y longitud deben informarse juntas.")
-
-    # 2. Validar fechas
-    if dates_validation(records, date_columns):
-        errors.append("Alguna fecha tiene formato inválido o es futura.")
-
-    return errors
-
 ### 4. Actualización de registros endatasets
-def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> list:
-    """
-    Retorna los registros que cumplen un conjunto de condiciones.
 
-    conditions: {columna: valor}
-    """
-
-    results = []
-
-    # Validar columnas
-    if not all(col in iterator.fieldnames for col in conditions.keys()):
-        print("Error: alguna columna no existe.")
-        return results
-
-    for row in iterator:
-        match = True
-
-        for col, value in conditions.items():
-            if row.get(col) != str(value):
-                match = False
-                break
-
-        if match:
-            results.append(row)
-
-    return results
 
 def update_register(
     iterator: csv.DictReader,
@@ -643,12 +692,12 @@ def delete_record_by_condition(
     Retorna True si la columna y condicion son validas, False en caso contrario.
     """
     conditions = {
-        '==': lambda a, b: a == b,
-        '!=': lambda a, b: a != b,
-        '>':  lambda a, b: float(a) > float(b),
-        '>=': lambda a, b: float(a) >= float(b),
-        '<':  lambda a, b: float(a) < float(b),
-        '<=': lambda a, b: float(a) <= float(b),
+        "==": lambda a, b: a == b,
+        "!=": lambda a, b: a != b,
+        ">": lambda a, b: float(a) > float(b),
+        ">=": lambda a, b: float(a) >= float(b),
+        "<": lambda a, b: float(a) < float(b),
+        "<=": lambda a, b: float(a) <= float(b),
     }
 
     if column not in iterator.fieldnames:
@@ -665,6 +714,93 @@ def delete_record_by_condition(
 
     return True
 
+
+def get_invalid_ids(
+    manager: DatasetManager,
+    id_col: str,
+    essential_fields: list,
+    date_cols: list,
+    results: dict,
+) -> set:
+    """
+    funcion que en base a un diccionario con listas de registros invalidos, obtiene su id.
+    """
+    invalid_ids = set()
+
+    # Procesamos las listas de registros invalidos del diccionario
+    keys_with_lists = ["invalid_coordinates", "invalid_dates", "incomplete_taxonomy"]
+
+    for key in keys_with_lists:
+        record_list = results.get(key, [])
+
+        for record in record_list:
+            val = record.get(id_col)
+
+            if val:
+                invalid_ids.add(val)
+
+    # Procesamos los duplicados (que vienen como dict de IDs: cantidad)
+    invalid_duplicates = results.get("duplicated_records", {})
+    for dup_id in invalid_duplicates.keys():
+        invalid_ids.add(dup_id)
+
+    return invalid_ids
+
+
+def sanitize_automatic(
+    manager: DatasetManager, id_col: str, essential_fields: list, date_cols: list
+):
+    """
+    Sanitiza el dataset.
+
+    Parametros:
+        manager: Instancia se encarga de manejar las operaciones de datasets.
+        id_col: Columna que sera la id
+        essential_fields: Columnas que se consideran esenciales para que la informacion taxonomica este completa
+        date_cols: Columnas que representan  fehcas
+
+    Retorno:
+        succes sera un bool que es el retrono de la funcion que elimina registros
+    """
+
+    # Obtenemos los resultados de calidad para el informe
+    _, results = quality_resume(manager, essential_fields)
+
+    # Obtenemos el conjunto de IDs unicos a eliminar
+    ids_to_remove = get_invalid_ids(
+        manager, id_col, essential_fields, date_cols, results
+    )
+
+    # Ordenamos al manager procesar la eliminacion
+    # Simplemente pasamos la funcion de eliminacion y los argumentos necesarios.
+    success = manager.process(
+        delete_record_for_atribute, column=id_col, atributes_to_delete=ids_to_remove
+    )
+
+    # Informe de resultados
+    if success:
+        total = results.get("len", 0)
+        eliminados = len(ids_to_remove)
+        porcentaje = (eliminados / total * 100) if total > 0 else 0
+
+        print("=" * 40)
+        print("REPORTE DE SANITIZACION AUTOMATICA")
+        print(f"- Registros eliminados: {eliminados}")
+        print(f"- Porcentaje sobre el total: {porcentaje:.2f}%")
+        print("- Motivos de eliminacion:")
+        print(
+            f"  * Problemas de coordenadas: {len(results.get('invalid_coordinates', []))}"
+        )
+        print(f"  * Problemas de fechas: {len(results.get('invalid_dates', []))}")
+        print(
+            f"  * Duplicados detectados: {len(results.get('duplicated_records', {}))}"
+        )
+        print(
+            f"  * Taxonomia incompleta: {len(results.get('incomplete_taxonomy', []))}"
+        )
+        print("=" * 40)
+
+    return success
 
 
 ### 6. Registro de operaciones
@@ -688,5 +824,3 @@ def register_log(name, type, records, error=None):
 
     with open("operations.log", "a") as f:
         f.write(line)
-
-
