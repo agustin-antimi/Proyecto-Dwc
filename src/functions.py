@@ -536,6 +536,64 @@ def longitude_validation(records: list) -> dict:
 
 ### 3. Inserción de registros en datasets
 
+def validate_record_before_insert(record, date_columns=None, essential_fields=None, country_domain=None) -> list:
+    """
+    Valida un registro antes de insertarlo reutilizando
+    las funciones de validación ya desarrolladas.
+    Acepta tanto un Record como un diccionario.
+
+    Retorna:
+        [] si es válido
+        lista de errores si hay problemas
+    """
+    errors = []
+
+    if date_columns is None:
+        date_columns = ["eventDate"]
+
+    if essential_fields is None:
+        essential_fields = ["scientificName", "kingdom", "class"]
+
+    if country_domain is None:
+        country_domain = []
+
+    # Aceptamos tanto Record como dict usando hasattr
+    record_data = record.columns if hasattr(record, "columns") else record
+    records = [record_data]
+
+    # 3I - agrupa validaciones de latitud (incompleta, rango, sudamerica)
+    for error_type, invalid in latitude_validation(records).items():
+        if invalid:
+            errors.append(f"Error en latitud ({error_type}).")
+
+
+    # 3I - agrupa validaciones de longitud (incompleta, rango, sudamerica)
+    for error_type, invalid in longitude_validation(records).items():
+        if invalid:
+            errors.append(f"Error en longitud ({error_type}).")
+
+
+    # 3C - fechas
+    if dates_validation(records, date_columns):
+        errors.append("Alguna fecha tiene formato inválido o es futura.")
+
+
+    # 3F - incertidumbre
+    if uncertantly_validation(records):
+        errors.append("El campo de incertidumbre es inválido.")
+
+
+    # 3G - taxonomía
+    if taxonomy_validation(records, essential_fields):
+        errors.append("Información taxonómica incompleta.")
+
+
+    # 3E - countryCode
+    if country_domain and detect_innapropiate_values(records, "countryCode", country_domain):
+        errors.append("El countryCode no es válido.")
+
+    return errors
+
 
 def id_type(ids_list) -> str:
     """
@@ -598,6 +656,32 @@ def create_record(records: csv.DictReader, register_object, column: str) -> dict
 
 
 ### 4. Actualización de registros endatasets
+
+def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> list:
+    """
+    Retorna los registros que cumplen un conjunto de condiciones.
+
+    conditions: {columna: valor}
+    """
+
+    results = []
+
+    # Validar columnas
+    if not all(col in iterator.fieldnames for col in conditions.keys()):
+        print("Error: alguna columna no existe.")
+        return results
+
+    for row in iterator:
+        match = True
+
+        for col, value in conditions.items():
+            if row.get(col) != str(value):
+                match = False
+                break
+
+        if match:
+            results.append(row)
+
 
 
 def update_register(
