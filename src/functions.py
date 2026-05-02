@@ -664,6 +664,7 @@ def insert_record(
     Retorna True si todos los registros son válidos y fueron insertados.
     """
     if not iterator.fieldnames:
+        register_log("insert_record", "ERROR", 0, error="Columnas no coinciden")
         return False
 
     records = list(iterator)
@@ -673,6 +674,7 @@ def insert_record(
         num_records = int(input("¿Cuántos registros querés insertar? "))
     except ValueError:
         print("Cantidad inválida.")
+        register_log("insert_record", "ERROR", 0, error="Cantidad de registros invalida (ValueError)")
         return False
 
     new_records = []
@@ -690,6 +692,7 @@ def insert_record(
         # 4C - validación
         if not validate_record_before_insert(record):
             print(f"El registro {i + 1} no es válido, no se insertó ningún registro.")
+            register_log("insert_record", OperationType.INSERT.value, 0, error=f"Registro {i + 1} no valido")
             return False
 
         # 4D - agrega ID y retorna dict listo para el CSV
@@ -698,6 +701,7 @@ def insert_record(
 
     writer.writeheader()
     writer.writerows(records + new_records)
+    register_log("insert_record", OperationType.INSERT.value, len(new_records), error="None")
 
     return True
 
@@ -745,12 +749,14 @@ def update_register(
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
+        register_log("update_register", OperationType.UPDATE.value, 0, error=f"Columna {id_column} no existe")
         return False
 
     # 4C - Validamos el nuevo valor antes de aplicar cualquier cambio 
     partial_record = {target_column: update_value}
     if not validate_record_before_insert(partial_record):
         print(f"Error: El valor '{update_value}' para '{target_column}' no es válido.")
+        register_log("update_register", OperationType.UPDATE.value, 0, error=f"Valor {update_value} no valido")
         return False
 
     record_found = False
@@ -764,7 +770,10 @@ def update_register(
 
     if not record_found:
         print(f"Aviso: No se encontró ningún registro con {id_column} = {id_value}")
-
+        register_log("update_register", OperationType.UPDATE.value, 0, error=f"ID {id_value} no encontrado")
+    else:
+        register_log("update_register", OperationType.UPDATE.value, 1, error="None")
+        
     return record_found
 
 
@@ -781,15 +790,18 @@ def update_multiple_fields(
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
+        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error=f"Columna {id_column} no existe")
         return False
 
     if not all(col in iterator.fieldnames for col in updates.keys()):
         print("Error: Alguna de las columnas en el diccionario no existe en el archivo")
+        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Columnas de actualizacion no existen")
         return False
 
     # 4C - Validamos todos los nuevos valores antes de tocar el archivo
     if not validate_record_before_insert(updates):
         print("Error: Uno o más valores del update no son válidos.")
+        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Valores de actualizacion no validos")
         return False
     
     record_found = False
@@ -803,6 +815,9 @@ def update_multiple_fields(
 
     if not record_found:
         print(f'No se encontró ningún registro con {id_column} = {id_value}"')
+        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error=f"ID {id_value} no encontrado")
+    else:
+        register_log("update_multiple_fields", OperationType.UPDATE.value, 1, error="None")
 
     return record_found
 
@@ -825,6 +840,7 @@ def delete_record_by_id(
     # Verificamos si la columna id existe en el archivo
     if id_column not in iterator.fieldnames: 
         print(f"Error: la comuna '{id_column}' no existe")
+        register_log("delete_record_by_id", OperationType.DELETE.value, 0, error=f"Columna {id_column} no existe")
         return False
     
     record_found = False
@@ -838,6 +854,9 @@ def delete_record_by_id(
     
     if not record_found:
         print(F"Error: no se encontro ningun registro con {id_column} = {id_value}")
+        register_log("delete_record_by_id", OperationType.DELETE.value, 0, error=f"ID {id_value} no encontrado")
+    else:
+        register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
     return record_found
 
@@ -854,12 +873,18 @@ def delete_record_for_atribute(
     """
     # Verificamos si la columna a evaluar realmente existe en el archivo
     if column not in iterator.fieldnames:
+        register_log("delete_record_for_atribute", OperationType.DELETE.value, 0, error=f"Columna {column} no existe")
         return False
 
+    deleted_count = 0
     # Iteracion sobre el archivo original
     for row in iterator:
         if row.get(column) not in atributes_to_delete:
             writer.writerow(row)
+        else:
+            deleted_count += 1
+            
+    register_log("delete_record_for_atribute", OperationType.DELETE.value, deleted_count, error="None")
 
     return True
 
@@ -885,16 +910,23 @@ def delete_record_by_condition(
     }
 
     if column not in iterator.fieldnames:
+        register_log("delete_record_by_condition", OperationType.DELETE.value, 0, error=f"Columna {column} no existe")
         return False
 
     if condition not in conditions:
+        register_log("delete_record_by_condition", OperationType.DELETE.value, 0, error=f"Condicion {condition} no valida")
         return False
 
     cd = conditions[condition]
+    deleted_count = 0
 
     for row in iterator:
         if not cd(row.get(column), value):
             writer.writerow(row)
+        else:
+            deleted_count += 1
+            
+    register_log("delete_record_by_condition", OperationType.DELETE.value, deleted_count, error="None")
 
     return True
 
