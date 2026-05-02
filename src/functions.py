@@ -745,7 +745,12 @@ def update_register(
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
+        return False
 
+    # 4C - Validamos el nuevo valor antes de aplicar cualquier cambio 
+    partial_record = {target_column: update_value}
+    if not validate_record_before_insert(partial_record):
+        print(f"Error: El valor '{update_value}' para '{target_column}' no es válido.")
         return False
 
     record_found = False
@@ -777,19 +782,31 @@ def update_multiple_fields(
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
         return False
+
     if not all(col in iterator.fieldnames for col in updates.keys()):
         print("Error: Alguna de las columnas en el diccionario no existe en el archivo")
         return False
+
+    # 4C - Validamos todos los nuevos valores antes de tocar el archivo
+    if not validate_record_before_insert(updates):
+        print("Error: Uno o más valores del update no son válidos.")
+        return False
+    
+    record_found = False
+
     for row in iterator:
         if row.get(id_column) == str(id_value):
             for key, value in updates.items():
                 row[key] = value
             record_found = True
         writer.writerow(row)
+
     if not record_found:
         print(f'No se encontró ningún registro con {id_column} = {id_value}"')
 
     return record_found
+
+
 
 
 ### 5. Eliminación de registros en datasets
