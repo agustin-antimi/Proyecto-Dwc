@@ -659,9 +659,9 @@ def insert_record(
     writer: csv.DictWriter,
 ) -> bool:
     """
-    Lee el dataset original, agrega un registro ingresado por teclado
-    y lo escribe en el writer (processed_datasets).
-    Retorna True si el registro es válido y fue insertado.
+    Lee el dataset original, agrega uno o más registros ingresados por teclado
+    y los escribe en el writer (processed_datasets).
+    Retorna True si todos los registros son válidos y fueron insertados.
     """
     if not iterator.fieldnames:
         return False
@@ -669,23 +669,35 @@ def insert_record(
     records = list(iterator)
     non_id_columns = iterator.fieldnames[1:]
 
-    # 4B - registro vacío
-    record = Record(non_id_columns)
-
-    # completamos con el input del usuario
-    values = {col: input(f'{col}: ') for col in non_id_columns}
-    record.add_values(values)
-
-    # 4C - validación
-    if not validate_record_before_insert(record):
-        print("El registro no es válido, no se insertó.")
+    try:
+        num_records = int(input("¿Cuántos registros querés insertar? "))
+    except ValueError:
+        print("Cantidad inválida.")
         return False
 
-    # 4D - agrega ID y retorna dict listo para el CSV
-    final_record = create_record(records, record, iterator.fieldnames[0])
+    new_records = []
+
+    for i in range(num_records):
+        print(f"\nRegistro {i + 1} de {num_records}:")
+
+        # 4B - registro vacío
+        record = Record(non_id_columns)
+
+        # completamos con el input del usuario
+        values = {col: input(f'{col}: ') for col in non_id_columns}
+        record.add_values(values)
+
+        # 4C - validación
+        if not validate_record_before_insert(record):
+            print(f"El registro {i + 1} no es válido, no se insertó ningún registro.")
+            return False
+
+        # 4D - agrega ID y retorna dict listo para el CSV
+        final_record = create_record(records, record, iterator.fieldnames[0])
+        new_records.append(final_record)
 
     writer.writeheader()
-    writer.writerows(records + [final_record])
+    writer.writerows(records + new_records)
 
     return True
 
