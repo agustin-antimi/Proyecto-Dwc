@@ -10,7 +10,7 @@ from src.dataset_manager import DatasetManager
 ### 1.  Lectura del dataset
 
 
-def open_dataset(records: csv.DictReader) -> None:
+def open_dataset(records: csv.DictReader) -> None: 
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
     """
@@ -87,6 +87,38 @@ def null_percentage(records: csv.DictReader) -> dict:
         return {}
 
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
+
+
+def count_distinct_values(records: csv.DictReader, column: str) -> int:
+    """
+    Esta función recibe un archivo y el nombre de una columna. Retorna
+    la cantidad de valores distintos presentes en dicha columna. Si la
+    columna no existe retorna se informa al usuario.
+    """
+    # Se verifica que existan datos y que la columna exista en la cabecera
+    if records.fieldnames is None or column not in records.fieldnames:
+        print("O bien la columna no existe en el dataset, o el mismo esta vacio")
+        return 0
+
+    # Se realiza un set comprehension para eliminar duplicados: retorna para cada fila el valor en la columna si encuentra la misma
+    valores_unicos = {fila[column] for fila in records if column in fila}
+
+    return len(valores_unicos)
+
+
+def values_frequency(records: csv.DictReader, column: str) -> dict:
+    """
+    Esta función recibe un archivo y el nombre de una columna. Retorna
+    un diccionario que informa la cantidad de veces que aparece cada
+    valor en la columna.
+    """
+    if records.fieldnames is None or column not in records.fieldnames:
+        return {}
+
+    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
+    frecuencias = Counter(fila[column] for fila in records if column in fila)
+
+    return dict(frecuencias)
 
 
 def column_type_stats(records: csv.DictReader, column: str, type_column: str):
@@ -166,6 +198,47 @@ def completely_null_columns(records: csv.DictReader) -> list:
 
 ### 2. validacion y calidad de datos
 
+def longitud_latitude_cordinates_validation(records: csv.DictReader) -> tuple:
+    """
+    Verifica que la longitud y latitud se encuentren en un rango de
+    valores correctos. A su vez, verifica si existen valores que no
+    pueden convertirse a numeros. Retorna la cantidad de refstros invalidos,
+    y los registros en formato de una tupla con el
+    tupla = (cantidad_invalidos,lista_registros_invalidos)
+    """
+    cantidad = 0
+    registros_invalidos = []
+
+    if (
+        records.fieldnames is None
+        or "decimalLatitude" not in records.fieldnames
+        or "decimalLongitude" not in records.fieldnames
+    ):
+        print("No se encontraron las columnas de latitud o longitud")
+
+        return (0, [])
+
+    for elemento in records:
+
+        try:
+            lat = float(elemento.get("decimalLatitude"))
+            lon = float(elemento.get("decimalLongitude"))
+
+            if lat < -90 or lat > 90 or lon < -180 or lon > 180:
+                registros_invalidos.append(elemento)
+                cantidad += 1
+
+        except ValueError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
+
+        except TypeError:
+            registros_invalidos.append(elemento)
+            cantidad += 1
+
+    return (cantidad, registros_invalidos)
+
+
 def is_valid_coord(val):
     """
     Funcion auxiliar que decide si un valor es numerico
@@ -202,6 +275,84 @@ def cordinates_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
+def dates_validation(records: csv.DictReader, date_columns: list) -> list:
+    """
+    Esta funcion detecta registros donde alguno de los campos de fecha indicados:
+    - tenga formato invalido
+    - no pueda interpretarse como fecha
+    - sea posterior al año actual
+
+    Retorna la lista de los registros que no cumplan esa condicion.
+    """
+    incorrect_records = []
+    current_year = datetime.now().year
+
+    for record in records:
+        invalid_record = False
+
+        for column in date_columns:
+            if column in record:
+                date_str = record.get(column)
+
+                try:
+                    date = datetime.fromisoformat(str(date_str).strip())
+
+                    if date.year > current_year:
+                        invalid_record = True
+
+                except (ValueError, TypeError):
+                    invalid_record = True
+
+        if invalid_record:
+            incorrect_records.append(record)
+
+    return incorrect_records
+
+
+def duplicate_id(records: csv.DictReader) -> dict:
+    """
+    Esta funcion detecta cuantos registros duplicados hay y cual es su ID
+    """
+    count = {}
+
+    for line in records:
+        id_value = line["gbifID"]
+        count[id_value] = count.get(id_value, 0) + 1
+
+    duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
+
+    print(f"cantidad de registros duplicados: {len(duplicates)}")
+
+    for id_value, amount in duplicates.items():
+        print(f"Id {id_value} aparece {amount} veces")
+
+    return duplicates
+
+
+
+def detect_innapropiate_values(
+    records: csv.DictReader, column: str, domain: list
+) -> list:
+    """
+    Esta función recibe un archivo, un conjunto de valores y una columna.
+    Si se identifican valores que no corresponden al dominio de valores
+    posibles, se guardan en una lista y se retornan.
+    """
+    if records.fieldnames is None or column not in records.fieldnames:
+        print(f"La columna '{column}' no existe en el dataset o está vacío")
+        return []
+
+    innapropiate_values = set()
+
+    for fila in records:
+        valor = fila.get(column)
+
+        if valor not in domain:
+            innapropiate_values.add(valor)
+
+    return list(innapropiate_values)
+
+
 def uncertantly_validation(records: csv.DictReader) -> list:
     """
     Esta funcion detecta registros donde el campo `UncertaintyInMeters`:
@@ -231,198 +382,6 @@ def uncertantly_validation(records: csv.DictReader) -> list:
             incomplete_records.append(record)
 
     return incomplete_records
-
-
-def count_distinct_values(records: csv.DictReader, column: str) -> int:
-    """
-    Esta función recibe un archivo y el nombre de una columna. Retorna
-    la cantidad de valores distintos presentes en dicha columna. Si la
-    columna no existe retorna se informa al usuario.
-    """
-    # Se verifica que existan datos y que la columna exista en la cabecera
-    if records.fieldnames is None or column not in records.fieldnames:
-        print("O bien la columna no existe en el dataset, o el mismo esta vacio")
-        return 0
-
-    # Se realiza un set comprehension para eliminar duplicados: retorna para cada fila el valor en la columna si encuentra la misma
-    valores_unicos = {fila[column] for fila in records if column in fila}
-
-    return len(valores_unicos)
-
-
-def values_frequency(records: csv.DictReader, column: str) -> dict:
-    """
-    Esta función recibe un archivo y el nombre de una columna. Retorna
-    un diccionario que informa la cantidad de veces que aparece cada
-    valor en la columna.
-    """
-    if records.fieldnames is None or column not in records.fieldnames:
-        return {}
-
-    # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
-    frecuencias = Counter(fila[column] for fila in records if column in fila)
-
-    return dict(frecuencias)
-
-
-def longitud_latitude_cordinates_validation(records: csv.DictReader) -> tuple:
-    """
-    Verifica que la longitud y latitud se encuentren en un rango de
-    valores correctos. A su vez, verifica si existen valores que no
-    pueden convertirse a numeros. Retorna la cantidad de refstros invalidos,
-    y los registros en formato de una tupla con el
-    tupla = (cantidad_invalidos,lista_registros_invalidos)
-    --> Pendiente
-    """
-    cantidad = 0
-    registros_invalidos = []
-
-    if (
-        records.fieldnames is None
-        or "decimalLatitude" not in records.fieldnames
-        or "decimalLongitude" not in records.fieldnames
-    ):
-        print("No se encontraron las columnas de latitud o longitud")
-
-        return (0, [])
-
-    for elemento in records:
-
-        try:
-            lat = float(elemento.get("decimalLatitude"))
-            lon = float(elemento.get("decimalLongitude"))
-
-            if lat < -90 or lat > 90 or lon < -180 or lon > 180:
-                registros_invalidos.append(elemento)
-                cantidad += 1
-
-        except ValueError:
-            registros_invalidos.append(elemento)
-            cantidad += 1
-
-        except TypeError:
-            registros_invalidos.append(elemento)
-            cantidad += 1
-
-    return (cantidad, registros_invalidos)
-
-
-def detect_innapropiate_values(
-    records: csv.DictReader, column: str, domain: list
-) -> list:
-    """
-    Esta función recibe un archivo, un conjunto de valores y una columna.
-    Si se identifican valores que no corresponden al dominio de valores
-    posibles, se guardan en una lista y se retornan.
-    """
-    if records.fieldnames is None or column not in records.fieldnames:
-        print(f"La columna '{column}' no existe en el dataset o está vacío")
-        return []
-
-    innapropiate_values = set()
-
-    for fila in records:
-        valor = fila.get(column)
-
-        if valor not in domain:
-            innapropiate_values.add(valor)
-
-    return list(innapropiate_values)
-
-
-def duplicate_id(records: csv.DictReader) -> dict:
-    """
-    Esta funcion detecta cuantos registros duplicados hay y cual es su ID
-    """
-    count = {}
-
-    for line in records:
-        id_value = line["gbifID"]
-        count[id_value] = count.get(id_value, 0) + 1
-
-    duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
-
-    print(f"cantidad de registros duplicados: {len(duplicates)}")
-
-    for id_value, amount in duplicates.items():
-        print(f"Id {id_value} aparece {amount} veces")
-
-    return duplicates
-
-
-def validate_southamerica_coordinates(records: csv.DictReader) -> list:
-    """
-    Esta funcion valida que las coordenadas de cada registro esten dentro de America del Sur.
-    Retorna una lista con los registros fuera del territorio.
-    Cotas: latitud (-55.0, 13.0), longitud (-81.0, -34.0)
-    """
-    LAT_MIN = -55.0
-    LAT_MAX = 13.0
-    LON_MIN = -81.0
-    LON_MAX = -34.0
-
-    invalid_records = []
-
-    for line in records:
-        try:
-            lat = float(line["decimalLatitude"])
-            lon = float(line["decimalLongitude"])
-
-            if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
-                invalid_records.append(line)
-
-        except ValueError:
-            invalid_records.append(line)
-
-    return invalid_records
-
-
-def latitude_validation(records: list) -> dict:
-    """
-    Agrupa las validaciones relacionadas con latitud.
-    Valida si es Latinoamerica tambien.
-    """
-    incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = longitud_latitude_cordinates_validation(records)
-    outside_south_america = validate_southamerica_coordinates(records)
-
-    return {
-        "incomplete_latitude": [
-            record
-            for record in incomplete_coordinates
-            if not record.get("decimalLatitude")
-        ],
-        "invalid_latitude_range": [
-            record for record in invalid_coordinates if record.get("decimalLatitude")
-        ],
-        "outside_south_america_latitude": [
-            record for record in outside_south_america if record.get("decimalLatitude")
-        ],
-    }
-
-
-def longitude_validation(records: list) -> dict:
-    """
-    Agrupa las validaciones relacionadas con longitud.
-    Valida si es Latinoamerica tambien.
-    """
-    incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = longitud_latitude_cordinates_validation(records)
-    outside_south_america = validate_southamerica_coordinates(records)
-
-    return {
-        "incomplete_longitude": [
-            record
-            for record in incomplete_coordinates
-            if not record.get("decimalLongitude")
-        ],
-        "invalid_longitude_range": [
-            record for record in invalid_coordinates if record.get("decimalLongitude")
-        ],
-        "outside_south_america_longitude": [
-            record for record in outside_south_america if record.get("decimalLongitude")
-        ],
-    }
 
 
 def taxonomy_validation(records: csv.DictReader, essential_fields: list) -> list:
@@ -498,6 +457,83 @@ def quality_resume(
     return report, result
 
 
+def validate_southamerica_coordinates(records: csv.DictReader) -> list:
+    """
+    Esta funcion valida que las coordenadas de cada registro esten dentro de America del Sur.
+    Retorna una lista con los registros fuera del territorio.
+    Cotas: latitud (-55.0, 13.0), longitud (-81.0, -34.0)
+    """
+    LAT_MIN = -55.0
+    LAT_MAX = 13.0
+    LON_MIN = -81.0
+    LON_MAX = -34.0
+
+    invalid_records = []
+
+    for line in records:
+        try:
+            lat = float(line["decimalLatitude"])
+            lon = float(line["decimalLongitude"])
+
+            if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
+                invalid_records.append(line)
+
+        except ValueError:
+            invalid_records.append(line)
+
+    return invalid_records
+
+
+
+def latitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con latitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    outside_south_america = validate_southamerica_coordinates(records)
+
+    return {
+        "incomplete_latitude": [
+            record
+            for record in incomplete_coordinates
+            if not record.get("decimalLatitude")
+        ],
+        "invalid_latitude_range": [
+            record for record in invalid_coordinates if record.get("decimalLatitude")
+        ],
+        "outside_south_america_latitude": [
+            record for record in outside_south_america if record.get("decimalLatitude")
+        ],
+    }
+
+
+def longitude_validation(records: list) -> dict:
+    """
+    Agrupa las validaciones relacionadas con longitud.
+    Valida si es Latinoamerica tambien.
+    """
+    incomplete_coordinates = cordinates_validation(records)
+    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    outside_south_america = validate_southamerica_coordinates(records)
+
+    return {
+        "incomplete_longitude": [
+            record
+            for record in incomplete_coordinates
+            if not record.get("decimalLongitude")
+        ],
+        "invalid_longitude_range": [
+            record for record in invalid_coordinates if record.get("decimalLongitude")
+        ],
+        "outside_south_america_longitude": [
+            record for record in outside_south_america if record.get("decimalLongitude")
+        ],
+    }
+
+
+
 ### 3. Inserción de registros en datasets
 
 
@@ -559,38 +595,6 @@ def create_record(records: csv.DictReader, register_object, column: str) -> dict
     return registro_final
 
 
-def dates_validation(records: csv.DictReader, date_columns: list) -> list:
-    """
-    Esta funcion detecta registros donde alguno de los campos de fecha indicados:
-    - tenga formato invalido
-    - no pueda interpretarse como fecha
-    - sea posterior al año actual
-
-    Retorna la lista de los registros que no cumplan esa condicion.
-    """
-    incorrect_records = []
-    current_year = datetime.now().year
-
-    for record in records:
-        invalid_record = False
-
-        for column in date_columns:
-            if column in record:
-                date_str = record.get(column)
-
-                try:
-                    date = datetime.fromisoformat(str(date_str).strip())
-
-                    if date.year > current_year:
-                        invalid_record = True
-
-                except (ValueError, TypeError):
-                    invalid_record = True
-
-        if invalid_record:
-            incorrect_records.append(record)
-
-    return incorrect_records
 
 
 ### 4. Actualización de registros endatasets
