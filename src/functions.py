@@ -383,8 +383,8 @@ def latitude_validation(records: list) -> dict:
     Valida si es Latinoamerica tambien.
     """
     incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = coordinates_range_validation(records)
-    outside_south_america = south_america_coordinates_validation(records)
+    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    outside_south_america = validate_southamerica_coordinates(records)
 
     return {
         "incomplete_latitude": [
@@ -407,8 +407,8 @@ def longitude_validation(records: list) -> dict:
     Valida si es Latinoamerica tambien.
     """
     incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = coordinates_range_validation(records)
-    outside_south_america = south_america_coordinates_validation(records)
+    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    outside_south_america = validate_southamerica_coordinates(records)
 
     return {
         "incomplete_longitude": [
