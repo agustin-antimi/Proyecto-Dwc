@@ -810,6 +810,38 @@ def update_multiple_fields(
 
 
 ### 5. Eliminación de registros en datasets
+
+def delete_record_by_id(
+    iterator: csv.DictReader,
+    writer: csv.DictWriter,
+    id_column: str,
+    id_value: str,
+) -> bool:
+    """
+    Elimina un registro dado su identificador.
+    Retorna True si el registro fue encontrado y eliminado, False si no existe.
+    """
+
+    # Verificamos si la columna id existe en el archivo
+    if id_column not in iterator.fieldnames: 
+        print(f"Error: la comuna '{id_column}' no existe")
+        return False
+    
+    record_found = False
+
+    # Iteracion sobre el archivo original
+    for row in iterator:
+        if row.get(id_column) == str(id_value):
+            record_found = True
+        else:
+            writer.writerow(row)
+    
+    if not record_found:
+        print(F"Error: no se encontro ningun registro con {id_column} = {id_value}")
+
+    return record_found
+
+
 def delete_record_for_atribute(
     iterator: csv.DictReader,
     writer: csv.DictWriter,
