@@ -199,7 +199,7 @@ def completely_null_columns(records: csv.DictReader) -> list:
 
 ### 2. validacion y calidad de datos
 
-def longitud_latitude_cordinates_validation(records: csv.DictReader) -> tuple:
+def longitud_latitude_cordinates_validation(records: Any) -> tuple:
     """
     Verifica que la longitud y latitud se encuentren en un rango de
     valores correctos. A su vez, verifica si existen valores que no
@@ -210,11 +210,19 @@ def longitud_latitude_cordinates_validation(records: csv.DictReader) -> tuple:
     cantidad = 0
     registros_invalidos = []
 
-    if (
-        records.fieldnames is None
-        or "decimalLatitude" not in records.fieldnames
-        or "decimalLongitude" not in records.fieldnames
-    ):
+    has_fields = True
+    if hasattr(records, "fieldnames"):
+        if (
+            records.fieldnames is None
+            or "decimalLatitude" not in records.fieldnames
+            or "decimalLongitude" not in records.fieldnames
+        ):
+            has_fields = False
+    elif isinstance(records, list) and len(records) > 0:
+        if "decimalLatitude" not in records[0] or "decimalLongitude" not in records[0]:
+            has_fields = False
+
+    if not has_fields:
         print("No se encontraron las columnas de latitud o longitud")
 
         return (0, [])
@@ -254,7 +262,7 @@ def is_valid_coord(val):
             
 
 
-def cordinates_validation(records: csv.DictReader) -> list:
+def cordinates_validation(records: Any) -> list:
     """
     Esta funcion detecta registros donde exista decimalLatitude pero no
     decimalLongitude y exista decimalLongitude pero no decimalLatitude.
@@ -276,7 +284,7 @@ def cordinates_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-def dates_validation(records: csv.DictReader, date_columns: list) -> list:
+def dates_validation(records: Any, date_columns: list) -> list:
     """
     Esta funcion detecta registros donde alguno de los campos de fecha indicados:
     - tenga formato invalido
@@ -332,14 +340,22 @@ def duplicate_id(records: csv.DictReader) -> dict:
 
 
 def detect_innapropiate_values(
-    records: csv.DictReader, column: str, domain: list
+    records: Any, column: str, domain: list
 ) -> list:
     """
     Esta función recibe un archivo, un conjunto de valores y una columna.
     Si se identifican valores que no corresponden al dominio de valores
     posibles, se guardan en una lista y se retornan.
     """
-    if records.fieldnames is None or column not in records.fieldnames:
+    has_column = True
+    if hasattr(records, "fieldnames"):
+        if records.fieldnames is None or column not in records.fieldnames:
+            has_column = False
+    elif isinstance(records, list) and len(records) > 0:
+        if column not in records[0]:
+            has_column = False
+            
+    if not has_column:
         print(f"La columna '{column}' no existe en el dataset o está vacío")
         return []
 
@@ -354,7 +370,7 @@ def detect_innapropiate_values(
     return list(innapropiate_values)
 
 
-def uncertantly_validation(records: csv.DictReader) -> list:
+def uncertantly_validation(records: Any) -> list:
     """
     Esta funcion detecta registros donde el campo `UncertaintyInMeters`:
     - el valor no sea numérico
@@ -385,7 +401,7 @@ def uncertantly_validation(records: csv.DictReader) -> list:
     return incomplete_records
 
 
-def taxonomy_validation(records: csv.DictReader, essential_fields: list) -> list:
+def taxonomy_validation(records: Any, essential_fields: list) -> list:
     """
     Detecta registros donde falte informacion taxonomica basica.
     El parametro essential_fields, debe ser una lista donde se muestren las columnas necesarias para que la informacion
@@ -458,7 +474,7 @@ def quality_resume(
     return report, result
 
 
-def validate_southamerica_coordinates(records: csv.DictReader) -> list:
+def validate_southamerica_coordinates(records: Any) -> list:
     """
     Esta funcion valida que las coordenadas de cada registro esten dentro de America del Sur.
     Retorna una lista con los registros fuera del territorio.
@@ -473,13 +489,13 @@ def validate_southamerica_coordinates(records: csv.DictReader) -> list:
 
     for line in records:
         try:
-            lat = float(line["decimalLatitude"])
-            lon = float(line["decimalLongitude"])
+            lat = float(line.get("decimalLatitude"))
+            lon = float(line.get("decimalLongitude"))
 
             if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
                 invalid_records.append(line)
 
-        except ValueError:
+        except (ValueError, TypeError):
             invalid_records.append(line)
 
     return invalid_records
@@ -492,7 +508,7 @@ def latitude_validation(records: list) -> dict:
     Valida si es Latinoamerica tambien.
     """
     incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
     outside_south_america = validate_southamerica_coordinates(records)
 
     return {
@@ -516,7 +532,7 @@ def longitude_validation(records: list) -> dict:
     Valida si es Latinoamerica tambien.
     """
     incomplete_coordinates = cordinates_validation(records)
-    invalid_coordinates = longitud_latitude_cordinates_validation(records)
+    _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
     outside_south_america = validate_southamerica_coordinates(records)
 
     return {
@@ -617,16 +633,24 @@ def id_type(ids_list) -> str:
         return "Aleatorio"
 
 
-def create_record(records: csv.DictReader, register_object, column: str) -> dict:
+def create_record(records: Any, register_object, column: str) -> dict:
     """
     Esta funcion retorna el registro listo para ser
     insertado en el archivo correspondiente.
     """
     registro_final = register_object.columns.copy()
 
-    if records.fieldnames is None or column not in records.fieldnames:
+    has_column = True
+    if hasattr(records, "fieldnames"):
+        if records.fieldnames is None or column not in records.fieldnames:
+            has_column = False
+    elif isinstance(records, list) and len(records) > 0:
+        if column not in records[0]:
+            has_column = False
+
+    if not has_column:
         print(
-            f"No se encontro la columna: {column} por lo que se asignaráun ID aleatorio"
+            f"No se encontro la columna: {column} por lo que se asignará un ID aleatorio"
         )
         registro_final[column] = random.randint(1, 99999)
         return registro_final
@@ -690,8 +714,9 @@ def insert_record(
         record.add_values(values)
 
         # 4C - validación
-        if not validate_record_before_insert(record):
-            print(f"El registro {i + 1} no es válido, no se insertó ningún registro.")
+        errores = validate_record_before_insert(record)
+        if errores:
+            print(f"El registro {i + 1} no es válido, no se insertó ningún registro. Errores detectados: {errores}")
             register_log("insert_record", OperationType.INSERT.value, 0, error=f"Registro {i + 1} no valido")
             return False
 
@@ -752,17 +777,20 @@ def update_register(
         register_log("update_register", OperationType.UPDATE.value, 0, error=f"Columna {id_column} no existe")
         return False
 
-    # 4C - Validamos el nuevo valor antes de aplicar cualquier cambio 
-    partial_record = {target_column: update_value}
-    if not validate_record_before_insert(partial_record):
-        print(f"Error: El valor '{update_value}' para '{target_column}' no es válido.")
-        register_log("update_register", OperationType.UPDATE.value, 0, error=f"Valor {update_value} no valido")
-        return False
-
     record_found = False
 
     for row in iterator:
         if row.get(id_column) == str(id_value):
+            # 4C - Validamos el nuevo valor junto a su contexto antes de aplicar cualquier cambio
+            merged_record = row.copy()
+            merged_record[target_column] = update_value
+            errores = validate_record_before_insert(merged_record)
+            
+            if errores:
+                print(f"Error: El valor '{update_value}' para '{target_column}' produce un registro inválido. Errores: {errores}")
+                register_log("update_register", OperationType.UPDATE.value, 0, error=f"Valor {update_value} no valido")
+                return False
+                
             row[target_column] = update_value
             record_found = True
 
@@ -798,16 +826,20 @@ def update_multiple_fields(
         register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Columnas de actualizacion no existen")
         return False
 
-    # 4C - Validamos todos los nuevos valores antes de tocar el archivo
-    if not validate_record_before_insert(updates):
-        print("Error: Uno o más valores del update no son válidos.")
-        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Valores de actualizacion no validos")
-        return False
-    
     record_found = False
 
     for row in iterator:
         if row.get(id_column) == str(id_value):
+            # 4C - Validamos todos los nuevos valores junto al registro original
+            merged_record = row.copy()
+            merged_record.update(updates)
+            errores = validate_record_before_insert(merged_record)
+            
+            if errores:
+                print(f"Error: Uno o más valores del update no son válidos. Errores: {errores}")
+                register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Valores de actualizacion no validos")
+                return False
+                
             for key, value in updates.items():
                 row[key] = value
             record_found = True
