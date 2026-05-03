@@ -471,7 +471,7 @@ def validate_southamerica_coordinates(records: Any) -> list:
     invalid_records = []
     for line in records:
         try:
-            # Obtenemos valores 
+            # Obtenemos valores
             lat = float(line.get("decimalLatitude"))
             lon = float(line.get("decimalLongitude"))
             # Comprobacion de cotas
@@ -619,7 +619,7 @@ def create_record(records: Any, record_object, column: str) -> dict:
     if hasattr(records, "fieldnames"):
         if records.fieldnames is None or column not in records.fieldnames:
             has_column = False
-    # Verificaion de Lista        
+    # Verificaion de Lista
     elif isinstance(records, list) and len(records) > 0:
         if column not in records[0]:
             has_column = False
@@ -631,17 +631,17 @@ def create_record(records: Any, record_object, column: str) -> dict:
 
     lista_ids = []
     ultimo_id = 0
-    
+
     for elemento in records:
         valor_id = elemento.get(column)
         if valor_id:
             lista_ids.append(valor_id)
             try:
                 ultimo_id = int(valor_id)
-            
+
             except ValueError:
                 pass
-    
+
     tipo_id = id_type(lista_ids)
 
     if tipo_id == "Autoincremental":
@@ -720,9 +720,13 @@ def insert_record(
 
     return True
 
+
 ### 4. Actualización de registros endatasets
 
-def get_records_by_conditions(iterator: csv.DictReader, conditions: dict['str': Any]) -> list:
+
+def get_records_by_conditions(
+    iterator: csv.DictReader, conditions: dict["str":Any]
+) -> list:
     """
     Retorna los registros que cumplen un conjunto de condiciones.
     """
@@ -824,8 +828,12 @@ def update_multiple_fields(
 
     if not all(col in iterator.fieldnames for col in updates.keys()):
         register_log(
-            "update_multiple_fields",OperationType.UPDATE.value,0,error="Columnas de actualizacion no existen",)
-        
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            0,
+            error="Columnas de actualizacion no existen",
+        )
+
         return False
 
     record_found = False
@@ -839,7 +847,11 @@ def update_multiple_fields(
 
             if errores:
                 register_log(
-                    "update_multiple_fields",OperationType.UPDATE.value,0,error="Valores de actualizacion no validos",)
+                    "update_multiple_fields",
+                    OperationType.UPDATE.value,
+                    0,
+                    error="Valores de actualizacion no validos",
+                )
                 return False
 
             for key, value in updates.items():
@@ -849,13 +861,24 @@ def update_multiple_fields(
 
     if not record_found:
         register_log(
-            "update_multiple_fields",OperationType.UPDATE.value,0,error=f"ID {id_value} no encontrado",)
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            0,
+            error=f"ID {id_value} no encontrado",
+        )
     else:
         register_log(
-            "update_multiple_fields", OperationType.UPDATE.value, 1, error="None",)
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            1,
+            error="None",
+        )
 
     return record_found
+
+
 ### 5. Eliminación de registros en datasets
+
 
 def delete_record_by_id(
     iterator: csv.DictReader,
@@ -871,7 +894,11 @@ def delete_record_by_id(
     # Verificamos si la columna id existe en el archivo
     if id_column not in iterator.fieldnames:
         register_log(
-            "delete_record_by_id",OperationType.DELETE.value,0,error=f"Columna {id_column} no existe",)
+            "delete_record_by_id",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {id_column} no existe",
+        )
         return False
 
     record_found = False
@@ -884,10 +911,13 @@ def delete_record_by_id(
 
     if not record_found:
         register_log(
-            "delete_record_by_id",OperationType.DELETE.value,0,error=f"ID {id_value} no encontrado",)
+            "delete_record_by_id",
+            OperationType.DELETE.value,
+            0,
+            error=f"ID {id_value} no encontrado",
+        )
     else:
-        register_log(
-            "delete_record_by_id", OperationType.DELETE.value, 1, error="None")
+        register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
     return record_found
 
@@ -905,8 +935,12 @@ def delete_record_for_atribute(
     # Verificamos si la columna a evaluar realmente existe en el archivo
     if column not in iterator.fieldnames:
         register_log(
-            "delete_record_for_atribute",OperationType.DELETE.value,0,error=f"Columna {column} no existe",)
-        
+            "delete_record_for_atribute",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {column} no existe",
+        )
+
         return False
 
     deleted_count = 0
@@ -918,7 +952,11 @@ def delete_record_for_atribute(
             deleted_count += 1
 
     register_log(
-        "delete_record_for_atribute",OperationType.DELETE.value,deleted_count,error="None",)
+        "delete_record_for_atribute",
+        OperationType.DELETE.value,
+        deleted_count,
+        error="None",
+    )
 
     return True
 
@@ -945,14 +983,20 @@ def delete_record_by_condition(
 
     if column not in iterator.fieldnames:
         register_log(
-            "delete_record_by_condition",OperationType.DELETE.value,0,error=f"Columna {column} no existe",
-            )
-        
+            "delete_record_by_condition",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {column} no existe",
+        )
+
         return False
 
     if condition not in conditions:
         register_log(
-            "delete_record_by_condition",OperationType.DELETE.value,0,error=f"Condicion {condition} no valida",
+            "delete_record_by_condition",
+            OperationType.DELETE.value,
+            0,
+            error=f"Condicion {condition} no valida",
         )
 
         return False
@@ -1022,7 +1066,7 @@ def sanitize_automatic(
         succes sera un bool que es el retrono de la funcion que elimina registros
     """
     # Obtenemos los resultados de calidad para el informe
-    _, results = quality_resume(manager, essential_fields)
+    _, results = quality_resume(manager, essential_fields, date_cols, id_col)
 
     # Obtenemos el conjunto de IDs unicos a eliminar
     ids_to_remove = get_invalid_ids(
@@ -1059,6 +1103,7 @@ def sanitize_automatic(
         print("=" * 40)
 
     return success
+
 
 ### 6. Registro de operaciones
 def current_date_time() -> datetime:
