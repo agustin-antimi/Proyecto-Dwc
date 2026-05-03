@@ -17,6 +17,7 @@ def open_dataset(records: csv.DictReader) -> None:
     header = records.fieldnames
     print(header)
 
+    # Limitamos la impresion unicamente a los primeros 10 registros
     for i, line in enumerate(records):
         if i == 10:
             break
@@ -46,6 +47,7 @@ def amount_records(records: csv.DictReader) -> int:
     """
     Esta funcion devuelve la cantidad total de registros del dataset
     """
+    # Saltamos el primer registro para no sumar la cabecera
     next(records)
 
     return sum(1 for _ in records)
@@ -57,6 +59,7 @@ def null_records(records: csv.DictReader) -> list:
     """
     null_columns = set()
     for line in records:
+        # Se actualiza el conjunto con las columnas que posean valores vacios en la iteracion actual
         null_columns.update(col for col, value in line.items() if value == "")
 
     return list(null_columns)
@@ -66,7 +69,7 @@ def null_percentage(records: csv.DictReader) -> dict:
     """
     Esta funcion devuelve el porcentaje de registros nulos que tiene cada columna
     """
-    # Inicializamos las columnas en 0
+    # Inicializamos los contadores de nulos para cada columna en 0
     null_columns = {col: 0 for col in records.fieldnames}
 
     # Iteracion sobre los registros
@@ -76,12 +79,13 @@ def null_percentage(records: csv.DictReader) -> dict:
 
         # Iteracion sobre cada registro individual
         for col, value in line.items():
+            # Sumamos 1 al contador si el valor es un string vacio
             null_columns[col] += 1 if value == "" else 0
 
     if total_records == 0:
         return {}
 
-    # Cuenta que nos da el porcentaje por columna
+    # Calculamos el porcentaje por columna: (nulos / total) * 100
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
@@ -229,7 +233,7 @@ def longitud_latitude_cordinates_validation(records: Any) -> tuple:
             lat = float(record.get("decimalLatitude"))
             lon = float(record.get("decimalLongitude"))
 
-            # Verificamos si se encuentra en los valores espesificados
+            # Verificamos si las coordenadas estan dentro de los limites geograficos validos globales
             if lat < -90 or lat > 90 or lon < -180 or lon > 180:
                 registros_invalidos.append(record)
                 cantidad += 1
@@ -271,6 +275,7 @@ def cordinates_validation(records: Any) -> list:
         lat_exists = is_valid_coord(lat_raw)
         lon_exists = is_valid_coord(lon_raw)
 
+        # Si existe latitud pero no longitud (o viceversa), el par esta incompleto
         if lat_exists != lon_exists:
             incomplete_records.append(record)
 
@@ -322,7 +327,7 @@ def duplicate_id(records: csv.DictReader) -> dict:
     # Iteracion sobre los registros
     for line in records:
         id_value = line["gbifID"]
-        # Obtenemos la cantidad de veces que ya aparecio es id, y si no aparecio queda en 0
+        # Incrementamos el contador del ID, inicializando en 0 si es su primera aparicion
         count[id_value] = count.get(id_value, 0) + 1
 
     # Si un registro tiene un valor > 1 sera considerado duplicado
@@ -656,6 +661,9 @@ def create_record(records: Any, record_object, column: str) -> dict:
 def insert_record(
     iterator: csv.DictReader,
     writer: csv.DictWriter,
+    id_column: str,
+    date_columns: list = None,
+    essential_fields: list = None
 ) -> bool:
     """
     Lee el dataset original, agrega uno o más registros ingresados por teclado
@@ -668,7 +676,8 @@ def insert_record(
         return False
 
     records = list(iterator)
-    non_id_columns = iterator.fieldnames[1:]
+    # Filtramos la columna ID sin importar en que posicion del archivo se encuentre
+    non_id_columns = [col for col in iterator.fieldnames if col != id_column]
 
     try:
         num_records = int(input("¿Cuántos registros querés insertar? "))
@@ -695,7 +704,7 @@ def insert_record(
         record.add_values(values)
 
         # 4C - validación
-        errores = validate_record_before_insert(record)
+        errores = validate_record_before_insert(record, date_columns, essential_fields)
         if errores:
             print(
                 f"El registro {i + 1} no es válido, no se insertó ningún registro. Errores detectados: {errores}"
@@ -709,7 +718,7 @@ def insert_record(
             return False
 
         # 4D - agrega ID y retorna dict listo para el CSV
-        final_record = create_record(records, record, iterator.fieldnames[0])
+        final_record = create_record(records, record, id_column)
         new_records.append(final_record)
 
     writer.writeheader()
@@ -773,6 +782,7 @@ def update_record(
     for row in iterator:
         if row.get(id_column) == str(id_value):
             # Validamos el nuevo valor junto a su contexto antes de aplicar cualquier cambio
+            # Creamos una copia para evitar mutar la fila original en caso de que la validacion falle
             merged_record = row.copy()
             merged_record[target_column] = update_value
             errores = validate_record_before_insert(merged_record)
@@ -972,6 +982,7 @@ def delete_record_by_condition(
     Elimina registros de un archivo CSV basandose en una columna y una condicion.
     Retorna True si la columna y condicion son validas, False en caso contrario.
     """
+    # Diccionario de funciones lambda para interpretar dinamicamente los operadores matematicos
     conditions = {
         "==": lambda a, b: a == b,
         "!=": lambda a, b: a != b,
@@ -1005,10 +1016,15 @@ def delete_record_by_condition(
     deleted_count = 0
 
     for row in iterator:
-        if not cd(row.get(column), value):
+        try:
+            # Si no se cumple la condicion de borrado, lo mantenemos escribiendolo de nuevo
+            if not cd(row.get(column), value):
+                writer.writerow(row)
+            else:
+                deleted_count += 1
+        except (ValueError, TypeError):
+            # Si no se puede convertir a float (ej. dato nulo), asumimos que no cumple y se conserva
             writer.writerow(row)
-        else:
-            deleted_count += 1
 
     register_log(
         "delete_record_by_condition",
@@ -1044,7 +1060,7 @@ def get_invalid_ids(
             if val:
                 invalid_ids.add(val)
 
-    # Procesamos los duplicados (que vienen como dict de IDs: cantidad)
+    # Los duplicados se procesan aparte porque su estructura es un diccionario de (ID: cantidad)
     invalid_duplicates = results.get("duplicated_records", {})
     for dup_id in invalid_duplicates.keys():
         invalid_ids.add(dup_id)
