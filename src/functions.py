@@ -7,6 +7,7 @@ from src.valid_operations import OperationType
 from typing import Any
 from src.dataset_manager import DatasetManager
 from src.record_manager import Record
+from config import ROOTS, LOG_HEADER
 
 
 ### 1.  Lectura del dataset
@@ -1134,7 +1135,8 @@ def register_log(name, type, records, error=None):
     """
     Registra un log correspondiente a la operación de la función en el archivo operations.log
     """
+    root = ROOTS['logs']
     date = current_date_time()
-    line = f"{date} | {name} | {type} | {records} | {error}\n"
+    line = f"{date},{name},{type},{records},{error}\n"
     with open("operations.log", "a") as f:
         f.write(line)

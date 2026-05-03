@@ -15,6 +15,12 @@ ROOTS = {
     'logs' : BASE_DIR / "operations.log"
 }
 
+# Nombres de columnas del archivo de logs
+LOG_COLUMNS = ["fecha_hora", "funcion", "tipo", "registros", "error"]
+
+# Encabezado del archivo de logs (primera línea)
+LOG_HEADER = ",".join(LOG_COLUMNS) + "\n"
+
 # Bucle para crear las carpetas automaticamente de forma segura
 for name, root in ROOTS.items():
     # crea la carpeta si no existe
@@ -22,4 +28,7 @@ for name, root in ROOTS.items():
     # evita sobreescribir si ya existe
     if not root.exists():                            
         # crea el archivo vacío
-        root.touch()                                 
+        root.touch()
+        # Si el archivo es el logs se crea el encabezado.
+        if name == 'logs':
+            root.write_text(LOG_HEADER, encoding="utf-8")                            
