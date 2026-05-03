@@ -338,23 +338,26 @@ def detect_innapropiate_values(records: Any, column: str, domain: list) -> list:
     posibles, se guardan en una lista y se retornan.
     """
     has_column = True
+    # Comprobamos si es un DictReader
     if hasattr(records, "fieldnames"):
         if records.fieldnames is None or column not in records.fieldnames:
             has_column = False
 
+    # Comprobamos si es una lista
     elif isinstance(records, list) and len(records) > 0:
         if column not in records[0]:
             has_column = False
 
+    # Early return en caso de que no haya fields
     if not has_column:
-        print(f"La columna '{column}' no existe en el dataset o está vacío")
         return []
 
+    # iteracion sobre los registros
     innapropiate_values = set()
-
     for fila in records:
         valor = fila.get(column)
 
+        # Verificacion si el valor esta en el dominio
         if valor not in domain:
             innapropiate_values.add(valor)
 
@@ -371,17 +374,12 @@ def uncertantly_validation(records: Any) -> list:
     """
     # Lista donde se alamcenan los registros incompletos.
     incomplete_records = []
-
     # iteracion sobre registros
     for record in records:
-        # Obtenemos el valor del campo
         value_str = record.get("UncertaintyInMeters")
-
         try:
             # Intentamos convertir a float para validar que sea numerico
             value = float(value_str)
-
-            # Validamos si es negativo o mayor a 100
             if value < 0 or value > 100:
                 incomplete_records.append(record)
 
@@ -399,17 +397,14 @@ def taxonomy_validation(records: Any, essential_fields: list) -> list:
     este compelta.
     """
     incomplete_records = []
-
     # Lista de campos esenciales para considerar la taxonomia "completa"
     essential_fields_list = essential_fields
-
     for record in records:
         # Verificamos si alguno de los campos esenciales esta vacio o es nulo
         is_incomplete = any(
             not record.get(field) or record.get(field).strip() == ""
             for field in essential_fields_list
         )
-
         if is_incomplete:
             incomplete_records.append(record)
 
@@ -427,12 +422,10 @@ def quality_resume(
         registros con fechas inválidas
         registros duplicados
         registros con información taxonómica incompleta
-
     Parametros
         manager: Recibe la instancia del dataset a evaluar.
         essential_fields: Debe ser una lista donde se muestren las columnas necesarias para que la informacion
         este compelta.
-
     Retorna:
         Retorna un fstring con la informacion ademas de un diccionario, donde las keys
         es la infromacion y los values es el resultado.
@@ -451,7 +444,6 @@ def quality_resume(
         "duplicated_records": duplicate_records,
         "incomplete_taxonomy": incomplete_taxonomy,
     }
-
     # Generacion del reporte detallado
     report = (
         f"RESUMEN DE CALIDAD:\n"
@@ -477,12 +469,12 @@ def validate_southamerica_coordinates(records: Any) -> list:
     LON_MAX = -34.0
 
     invalid_records = []
-
     for line in records:
         try:
+            # Obtenemos valores 
             lat = float(line.get("decimalLatitude"))
             lon = float(line.get("decimalLongitude"))
-
+            # Comprobacion de cotas
             if not (LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX):
                 invalid_records.append(line)
 
@@ -494,9 +486,9 @@ def validate_southamerica_coordinates(records: Any) -> list:
 
 def latitude_validation(records: list) -> dict:
     """
-    Agrupa las validaciones relacionadas con latitud.
-    Valida si es Latinoamerica tambien.
+    Agrupa las validaciones relacionadas con latitud. Valida si es Latinoamerica tambien.
     """
+    # Validaciones
     incomplete_coordinates = cordinates_validation(records)
     _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
     outside_south_america = validate_southamerica_coordinates(records)
@@ -518,9 +510,9 @@ def latitude_validation(records: list) -> dict:
 
 def longitude_validation(records: list) -> dict:
     """
-    Agrupa las validaciones relacionadas con longitud.
-    Valida si es Latinoamerica tambien.
+    Agrupa las validaciones relacionadas con longitud. Valida si es Latinoamerica tambien.
     """
+    # Validaciones
     incomplete_coordinates = cordinates_validation(records)
     _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
     outside_south_america = validate_southamerica_coordinates(records)
@@ -541,8 +533,6 @@ def longitude_validation(records: list) -> dict:
 
 
 ### 3. Inserción de registros en datasets
-
-
 def validate_record_before_insert(
     record, date_columns=None, essential_fields=None, country_domain=None
 ) -> list:
@@ -550,7 +540,6 @@ def validate_record_before_insert(
     Valida un registro antes de insertarlo reutilizando
     las funciones de validación ya desarrolladas.
     Acepta tanto un Record como un diccionario.
-
     Retorna:
         [] si es válido
         lista de errores si hay problemas
@@ -603,8 +592,7 @@ def validate_record_before_insert(
 
 def id_type(ids_list) -> str:
     """
-    Esta funcion verifica a partir de una lista de IDs
-    si son incrementales o aleatorios
+    Esta funcion verifica a partir de una lista de IDs si son incrementales o aleatorios
     """
     if not ids_list:
         return "Autoincremental"
@@ -615,46 +603,46 @@ def id_type(ids_list) -> str:
         return "Aleatorio"
 
     lista_autoincremental = list(range(lista_ints[0], len(lista_ints) + lista_ints[0]))
-
     if lista_ints == lista_autoincremental:
         return "Autoincremental"
     else:
         return "Aleatorio"
 
 
-def create_record(records: Any, register_object, column: str) -> dict:
+def create_record(records: Any, record_object, column: str) -> dict:
     """
     Esta funcion retorna el registro listo para ser
     insertado en el archivo correspondiente.
     """
-    registro_final = register_object.columns.copy()
-
     has_column = True
+    # Verificacion de DictReader
     if hasattr(records, "fieldnames"):
         if records.fieldnames is None or column not in records.fieldnames:
             has_column = False
+    # Verificaion de Lista        
     elif isinstance(records, list) and len(records) > 0:
         if column not in records[0]:
             has_column = False
 
+    # Early return
     if not has_column:
-        print(
-            f"No se encontro la columna: {column} por lo que se asignará un ID aleatorio"
-        )
-        registro_final[column] = random.randint(1, 99999)
-        return registro_final
+        record_object.add_values({column: random.randint(1, 99999)})
+        return record_object.values_columns()
 
     lista_ids = []
     ultimo_id = 0
 
+    
     for elemento in records:
         valor_id = elemento.get(column)
         if valor_id:
             lista_ids.append(valor_id)
             try:
                 ultimo_id = int(valor_id)
+            
             except ValueError:
                 pass
+    
     tipo_id = id_type(lista_ids)
 
     if tipo_id == "Autoincremental":
@@ -662,9 +650,8 @@ def create_record(records: Any, register_object, column: str) -> dict:
     else:
         nuevo_id = random.randint(1, 999999)
 
-    registro_final[column] = nuevo_id
-
-    return registro_final
+    record_object.add_values({column: nuevo_id})
+    return record_object.values_columns()
 
 
 def insert_record(
@@ -700,8 +687,8 @@ def insert_record(
     for i in range(num_records):
         print(f"\nRegistro {i + 1} de {num_records}:")
 
-        # 4B - registro vacío
-        record = Record(non_id_columns)
+        # 4B - registro vacío (se crea con todas las columnas para soportar el ID)
+        record = Record(iterator.fieldnames)
 
         # completamos con el input del usuario
         values = {col: input(f"{col}: ") for col in non_id_columns}
