@@ -8,10 +8,9 @@ from typing import Any
 from src.dataset_manager import DatasetManager
 from src.record_manager import Record
 
+
 ### 1.  Lectura del dataset
-
-
-def open_dataset(records: csv.DictReader) -> None: 
+def open_dataset(records: csv.DictReader) -> None:
     """
     Esta funcion abre el archivo e imprime las primeras 10 filas del dataset
     """
@@ -29,7 +28,6 @@ def list_columns(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve uns lista completa de columnas del dataset
     """
-
     return records.fieldnames
 
 
@@ -37,9 +35,7 @@ def index_columns(records: csv.DictReader) -> dict:
     """
     Esta funcion devuelve el indice de cada columna
     """
-
     indices = {}
-
     for i, col in enumerate(records.fieldnames):
         indices[col] = i
 
@@ -50,7 +46,6 @@ def amount_records(records: csv.DictReader) -> int:
     """
     Esta funcion devuelve la cantidad total de registros del dataset
     """
-
     next(records)
 
     return sum(1 for _ in records)
@@ -60,9 +55,7 @@ def null_records(records: csv.DictReader) -> list:
     """
     Esta funcion devuelve una lista con las columnas que tienen al menos un registro nulo
     """
-
     null_columns = set()
-
     for line in records:
         null_columns.update(col for col, value in line.items() if value == "")
 
@@ -73,32 +66,34 @@ def null_percentage(records: csv.DictReader) -> dict:
     """
     Esta funcion devuelve el porcentaje de registros nulos que tiene cada columna
     """
-
+    # Inicializamos las columnas en 0
     null_columns = {col: 0 for col in records.fieldnames}
 
+    # Iteracion sobre los registros
     total_records = 0
-
     for line in records:
         total_records += 1
 
+        # Iteracion sobre cada registro individual
         for col, value in line.items():
             null_columns[col] += 1 if value == "" else 0
 
     if total_records == 0:
         return {}
 
+    # Cuenta que nos da el porcentaje por columna
     return {col: (null_columns[col] / total_records) * 100 for col in null_columns}
 
 
 def count_distinct_values(records: csv.DictReader, column: str) -> int:
     """
-    Esta función recibe un archivo y el nombre de una columna. Retorna
-    la cantidad de valores distintos presentes en dicha columna. Si la
-    columna no existe retorna se informa al usuario.
+    Recibe el iterador y una columna.
+    Reorna la cantiadad de vaores distintos de una columna.
     """
     # Se verifica que existan datos y que la columna exista en la cabecera
     if records.fieldnames is None or column not in records.fieldnames:
         print("O bien la columna no existe en el dataset, o el mismo esta vacio")
+
         return 0
 
     # Se realiza un set comprehension para eliminar duplicados: retorna para cada fila el valor en la columna si encuentra la misma
@@ -109,9 +104,8 @@ def count_distinct_values(records: csv.DictReader, column: str) -> int:
 
 def values_frequency(records: csv.DictReader, column: str) -> dict:
     """
-    Esta función recibe un archivo y el nombre de una columna. Retorna
-    un diccionario que informa la cantidad de veces que aparece cada
-    valor en la columna.
+    Recibe el iterador y una columna.
+    Retorna la cantiad de veces que aparece cada valor en dicha columna.
     """
     if records.fieldnames is None or column not in records.fieldnames:
         return {}
@@ -129,7 +123,6 @@ def column_type_stats(records: csv.DictReader, column: str, type_column: str):
     - coordinate: min, max
     - text: longitud mínima y máxima
     """
-
     column_values = []
 
     for line in records:
@@ -190,27 +183,27 @@ def completely_null_columns(records: csv.DictReader) -> list:
     es completamente nulo en todos los registros.
     """
     percentages = null_percentage(records)
+
     null_columns = []
     for col, percentage in percentages.items():
         if percentage == 100:
             null_columns.append(col)
+
     return null_columns
 
 
 ### 2. validacion y calidad de datos
-
 def longitud_latitude_cordinates_validation(records: Any) -> tuple:
     """
     Verifica que la longitud y latitud se encuentren en un rango de
     valores correctos. A su vez, verifica si existen valores que no
-    pueden convertirse a numeros. Retorna la cantidad de refstros invalidos,
-    y los registros en formato de una tupla con el
-    tupla = (cantidad_invalidos,lista_registros_invalidos)
+    pueden convertirse a numeros. Retorna la cantidad de registros invalidos.
     """
     cantidad = 0
     registros_invalidos = []
 
     has_fields = True
+    # Verifico si es un DictReader
     if hasattr(records, "fieldnames"):
         if (
             records.fieldnames is None
@@ -218,31 +211,32 @@ def longitud_latitude_cordinates_validation(records: Any) -> tuple:
             or "decimalLongitude" not in records.fieldnames
         ):
             has_fields = False
+    # Verifico si es una lista
     elif isinstance(records, list) and len(records) > 0:
         if "decimalLatitude" not in records[0] or "decimalLongitude" not in records[0]:
             has_fields = False
 
+    # Verificamos que esten las columnas necesarias, y sino hacemos un early return
     if not has_fields:
         print("No se encontraron las columnas de latitud o longitud")
 
         return (0, [])
 
-    for elemento in records:
-
+    # Iteramos sobre sobre los registros
+    for record in records:
         try:
-            lat = float(elemento.get("decimalLatitude"))
-            lon = float(elemento.get("decimalLongitude"))
+            # Caseteo de ambos campos a float
+            lat = float(record.get("decimalLatitude"))
+            lon = float(record.get("decimalLongitude"))
 
+            # Verificamos si se encuentra en los valores espesificados
             if lat < -90 or lat > 90 or lon < -180 or lon > 180:
-                registros_invalidos.append(elemento)
+                registros_invalidos.append(record)
                 cantidad += 1
 
-        except ValueError:
-            registros_invalidos.append(elemento)
-            cantidad += 1
-
-        except TypeError:
-            registros_invalidos.append(elemento)
+        except (ValueError, TypeError):
+            # Error en el casteo se agrega com invalido
+            registros_invalidos.append(record)
             cantidad += 1
 
     return (cantidad, registros_invalidos)
@@ -259,7 +253,6 @@ def is_valid_coord(val):
         return True
     except ValueError:
         return False
-            
 
 
 def cordinates_validation(records: Any) -> list:
@@ -290,28 +283,30 @@ def dates_validation(records: Any, date_columns: list) -> list:
     - tenga formato invalido
     - no pueda interpretarse como fecha
     - sea posterior al año actual
-
     Retorna la lista de los registros que no cumplan esa condicion.
     """
     incorrect_records = []
     current_year = datetime.now().year
 
+    # Iteracion sobre registros
     for record in records:
         invalid_record = False
-
+        # Iteracion sobre columnas del registro
         for column in date_columns:
             if column in record:
                 date_str = record.get(column)
 
                 try:
+                    # Convertimos el el str de date a un Date type
                     date = datetime.fromisoformat(str(date_str).strip())
-
+                    # Verificamos que el year no sea psterior
                     if date.year > current_year:
                         invalid_record = True
 
                 except (ValueError, TypeError):
                     invalid_record = True
 
+        # Agrega el registyro a la lista si es invalido
         if invalid_record:
             incorrect_records.append(record)
 
@@ -324,24 +319,19 @@ def duplicate_id(records: csv.DictReader) -> dict:
     """
     count = {}
 
+    # Iteracion sobre los registros
     for line in records:
         id_value = line["gbifID"]
+        # Obtenemos la cantidad de veces que ya aparecio es id, y si no aparecio queda en 0
         count[id_value] = count.get(id_value, 0) + 1
 
+    # Si un registro tiene un valor > 1 sera considerado duplicado
     duplicates = {id_value: amount for id_value, amount in count.items() if amount > 1}
-
-    print(f"cantidad de registros duplicados: {len(duplicates)}")
-
-    for id_value, amount in duplicates.items():
-        print(f"Id {id_value} aparece {amount} veces")
 
     return duplicates
 
 
-
-def detect_innapropiate_values(
-    records: Any, column: str, domain: list
-) -> list:
+def detect_innapropiate_values(records: Any, column: str, domain: list) -> list:
     """
     Esta función recibe un archivo, un conjunto de valores y una columna.
     Si se identifican valores que no corresponden al dominio de valores
@@ -351,10 +341,11 @@ def detect_innapropiate_values(
     if hasattr(records, "fieldnames"):
         if records.fieldnames is None or column not in records.fieldnames:
             has_column = False
+
     elif isinstance(records, list) and len(records) > 0:
         if column not in records[0]:
             has_column = False
-            
+
     if not has_column:
         print(f"La columna '{column}' no existe en el dataset o está vacío")
         return []
@@ -501,7 +492,6 @@ def validate_southamerica_coordinates(records: Any) -> list:
     return invalid_records
 
 
-
 def latitude_validation(records: list) -> dict:
     """
     Agrupa las validaciones relacionadas con latitud.
@@ -550,10 +540,12 @@ def longitude_validation(records: list) -> dict:
     }
 
 
-
 ### 3. Inserción de registros en datasets
 
-def validate_record_before_insert(record, date_columns=None, essential_fields=None, country_domain=None) -> list:
+
+def validate_record_before_insert(
+    record, date_columns=None, essential_fields=None, country_domain=None
+) -> list:
     """
     Valida un registro antes de insertarlo reutilizando
     las funciones de validación ya desarrolladas.
@@ -583,30 +575,27 @@ def validate_record_before_insert(record, date_columns=None, essential_fields=No
         if invalid:
             errors.append(f"Error en latitud ({error_type}).")
 
-
     # 3I - agrupa validaciones de longitud (incompleta, rango, sudamerica)
     for error_type, invalid in longitude_validation(records).items():
         if invalid:
             errors.append(f"Error en longitud ({error_type}).")
 
-
     # 3C - fechas
     if dates_validation(records, date_columns):
         errors.append("Alguna fecha tiene formato inválido o es futura.")
-
 
     # 3F - incertidumbre
     if uncertantly_validation(records):
         errors.append("El campo de incertidumbre es inválido.")
 
-
     # 3G - taxonomía
     if taxonomy_validation(records, essential_fields):
         errors.append("Información taxonómica incompleta.")
 
-
     # 3E - countryCode
-    if country_domain and detect_innapropiate_values(records, "countryCode", country_domain):
+    if country_domain and detect_innapropiate_values(
+        records, "countryCode", country_domain
+    ):
         errors.append("El countryCode no es válido.")
 
     return errors
@@ -698,7 +687,12 @@ def insert_record(
         num_records = int(input("¿Cuántos registros querés insertar? "))
     except ValueError:
         print("Cantidad inválida.")
-        register_log("insert_record", "ERROR", 0, error="Cantidad de registros invalida (ValueError)")
+        register_log(
+            "insert_record",
+            "ERROR",
+            0,
+            error="Cantidad de registros invalida (ValueError)",
+        )
         return False
 
     new_records = []
@@ -710,14 +704,21 @@ def insert_record(
         record = Record(non_id_columns)
 
         # completamos con el input del usuario
-        values = {col: input(f'{col}: ') for col in non_id_columns}
+        values = {col: input(f"{col}: ") for col in non_id_columns}
         record.add_values(values)
 
         # 4C - validación
         errores = validate_record_before_insert(record)
         if errores:
-            print(f"El registro {i + 1} no es válido, no se insertó ningún registro. Errores detectados: {errores}")
-            register_log("insert_record", OperationType.INSERT.value, 0, error=f"Registro {i + 1} no valido")
+            print(
+                f"El registro {i + 1} no es válido, no se insertó ningún registro. Errores detectados: {errores}"
+            )
+            register_log(
+                "insert_record",
+                OperationType.INSERT.value,
+                0,
+                error=f"Registro {i + 1} no valido",
+            )
             return False
 
         # 4D - agrega ID y retorna dict listo para el CSV
@@ -726,12 +727,15 @@ def insert_record(
 
     writer.writeheader()
     writer.writerows(records + new_records)
-    register_log("insert_record", OperationType.INSERT.value, len(new_records), error="None")
+    register_log(
+        "insert_record", OperationType.INSERT.value, len(new_records), error="None"
+    )
 
     return True
 
 
 ### 4. Actualización de registros endatasets
+
 
 def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> list:
     """
@@ -759,7 +763,6 @@ def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> lis
             results.append(row)
 
 
-
 def update_register(
     iterator: csv.DictReader,
     writer: csv.DictWriter,
@@ -774,7 +777,12 @@ def update_register(
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
-        register_log("update_register", OperationType.UPDATE.value, 0, error=f"Columna {id_column} no existe")
+        register_log(
+            "update_register",
+            OperationType.UPDATE.value,
+            0,
+            error=f"Columna {id_column} no existe",
+        )
         return False
 
     record_found = False
@@ -785,12 +793,19 @@ def update_register(
             merged_record = row.copy()
             merged_record[target_column] = update_value
             errores = validate_record_before_insert(merged_record)
-            
+
             if errores:
-                print(f"Error: El valor '{update_value}' para '{target_column}' produce un registro inválido. Errores: {errores}")
-                register_log("update_register", OperationType.UPDATE.value, 0, error=f"Valor {update_value} no valido")
+                print(
+                    f"Error: El valor '{update_value}' para '{target_column}' produce un registro inválido. Errores: {errores}"
+                )
+                register_log(
+                    "update_register",
+                    OperationType.UPDATE.value,
+                    0,
+                    error=f"Valor {update_value} no valido",
+                )
                 return False
-                
+
             row[target_column] = update_value
             record_found = True
 
@@ -798,10 +813,15 @@ def update_register(
 
     if not record_found:
         print(f"Aviso: No se encontró ningún registro con {id_column} = {id_value}")
-        register_log("update_register", OperationType.UPDATE.value, 0, error=f"ID {id_value} no encontrado")
+        register_log(
+            "update_register",
+            OperationType.UPDATE.value,
+            0,
+            error=f"ID {id_value} no encontrado",
+        )
     else:
         register_log("update_register", OperationType.UPDATE.value, 1, error="None")
-        
+
     return record_found
 
 
@@ -818,12 +838,22 @@ def update_multiple_fields(
     """
     if id_column not in iterator.fieldnames:
         print(f"Error: La columna identificadora '{id_column}' no existe.")
-        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error=f"Columna {id_column} no existe")
+        register_log(
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            0,
+            error=f"Columna {id_column} no existe",
+        )
         return False
 
     if not all(col in iterator.fieldnames for col in updates.keys()):
         print("Error: Alguna de las columnas en el diccionario no existe en el archivo")
-        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Columnas de actualizacion no existen")
+        register_log(
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            0,
+            error="Columnas de actualizacion no existen",
+        )
         return False
 
     record_found = False
@@ -834,12 +864,19 @@ def update_multiple_fields(
             merged_record = row.copy()
             merged_record.update(updates)
             errores = validate_record_before_insert(merged_record)
-            
+
             if errores:
-                print(f"Error: Uno o más valores del update no son válidos. Errores: {errores}")
-                register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error="Valores de actualizacion no validos")
+                print(
+                    f"Error: Uno o más valores del update no son válidos. Errores: {errores}"
+                )
+                register_log(
+                    "update_multiple_fields",
+                    OperationType.UPDATE.value,
+                    0,
+                    error="Valores de actualizacion no validos",
+                )
                 return False
-                
+
             for key, value in updates.items():
                 row[key] = value
             record_found = True
@@ -847,16 +884,22 @@ def update_multiple_fields(
 
     if not record_found:
         print(f'No se encontró ningún registro con {id_column} = {id_value}"')
-        register_log("update_multiple_fields", OperationType.UPDATE.value, 0, error=f"ID {id_value} no encontrado")
+        register_log(
+            "update_multiple_fields",
+            OperationType.UPDATE.value,
+            0,
+            error=f"ID {id_value} no encontrado",
+        )
     else:
-        register_log("update_multiple_fields", OperationType.UPDATE.value, 1, error="None")
+        register_log(
+            "update_multiple_fields", OperationType.UPDATE.value, 1, error="None"
+        )
 
     return record_found
 
 
-
-
 ### 5. Eliminación de registros en datasets
+
 
 def delete_record_by_id(
     iterator: csv.DictReader,
@@ -870,11 +913,16 @@ def delete_record_by_id(
     """
 
     # Verificamos si la columna id existe en el archivo
-    if id_column not in iterator.fieldnames: 
+    if id_column not in iterator.fieldnames:
         print(f"Error: la comuna '{id_column}' no existe")
-        register_log("delete_record_by_id", OperationType.DELETE.value, 0, error=f"Columna {id_column} no existe")
+        register_log(
+            "delete_record_by_id",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {id_column} no existe",
+        )
         return False
-    
+
     record_found = False
 
     # Iteracion sobre el archivo original
@@ -883,10 +931,15 @@ def delete_record_by_id(
             record_found = True
         else:
             writer.writerow(row)
-    
+
     if not record_found:
-        print(F"Error: no se encontro ningun registro con {id_column} = {id_value}")
-        register_log("delete_record_by_id", OperationType.DELETE.value, 0, error=f"ID {id_value} no encontrado")
+        print(f"Error: no se encontro ningun registro con {id_column} = {id_value}")
+        register_log(
+            "delete_record_by_id",
+            OperationType.DELETE.value,
+            0,
+            error=f"ID {id_value} no encontrado",
+        )
     else:
         register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
@@ -905,7 +958,12 @@ def delete_record_for_atribute(
     """
     # Verificamos si la columna a evaluar realmente existe en el archivo
     if column not in iterator.fieldnames:
-        register_log("delete_record_for_atribute", OperationType.DELETE.value, 0, error=f"Columna {column} no existe")
+        register_log(
+            "delete_record_for_atribute",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {column} no existe",
+        )
         return False
 
     deleted_count = 0
@@ -915,8 +973,13 @@ def delete_record_for_atribute(
             writer.writerow(row)
         else:
             deleted_count += 1
-            
-    register_log("delete_record_for_atribute", OperationType.DELETE.value, deleted_count, error="None")
+
+    register_log(
+        "delete_record_for_atribute",
+        OperationType.DELETE.value,
+        deleted_count,
+        error="None",
+    )
 
     return True
 
@@ -942,11 +1005,21 @@ def delete_record_by_condition(
     }
 
     if column not in iterator.fieldnames:
-        register_log("delete_record_by_condition", OperationType.DELETE.value, 0, error=f"Columna {column} no existe")
+        register_log(
+            "delete_record_by_condition",
+            OperationType.DELETE.value,
+            0,
+            error=f"Columna {column} no existe",
+        )
         return False
 
     if condition not in conditions:
-        register_log("delete_record_by_condition", OperationType.DELETE.value, 0, error=f"Condicion {condition} no valida")
+        register_log(
+            "delete_record_by_condition",
+            OperationType.DELETE.value,
+            0,
+            error=f"Condicion {condition} no valida",
+        )
         return False
 
     cd = conditions[condition]
@@ -957,8 +1030,13 @@ def delete_record_by_condition(
             writer.writerow(row)
         else:
             deleted_count += 1
-            
-    register_log("delete_record_by_condition", OperationType.DELETE.value, deleted_count, error="None")
+
+    register_log(
+        "delete_record_by_condition",
+        OperationType.DELETE.value,
+        deleted_count,
+        error="None",
+    )
 
     return True
 
