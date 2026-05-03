@@ -631,7 +631,6 @@ def create_record(records: Any, record_object, column: str) -> dict:
 
     lista_ids = []
     ultimo_id = 0
-
     
     for elemento in records:
         valor_id = elemento.get(column)
@@ -663,6 +662,7 @@ def insert_record(
     y los escribe en el writer (processed_datasets).
     Retorna True si todos los registros son válidos y fueron insertados.
     """
+    # Verificamos el terador
     if not iterator.fieldnames:
         register_log("insert_record", "ERROR", 0, error="Columnas no coinciden")
         return False
@@ -720,19 +720,13 @@ def insert_record(
 
     return True
 
-
 ### 4. Actualización de registros endatasets
 
-
-def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> list:
+def get_records_by_conditions(iterator: csv.DictReader, conditions: dict['str': Any]) -> list:
     """
     Retorna los registros que cumplen un conjunto de condiciones.
-
-    conditions: {columna: valor}
     """
-
     results = []
-
     # Validar columnas
     if not all(col in iterator.fieldnames for col in conditions.keys()):
         print("Error: alguna columna no existe.")
@@ -740,7 +734,6 @@ def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> lis
 
     for row in iterator:
         match = True
-
         for col, value in conditions.items():
             if row.get(col) != str(value):
                 match = False
@@ -750,7 +743,7 @@ def get_records_by_conditions(iterator: csv.DictReader, conditions: dict) -> lis
             results.append(row)
 
 
-def update_register(
+def update_record(
     iterator: csv.DictReader,
     writer: csv.DictWriter,
     id_column: str,
@@ -763,7 +756,6 @@ def update_register(
     del campo con el nuevo valor brindado.
     """
     if id_column not in iterator.fieldnames:
-        print(f"Error: La columna identificadora '{id_column}' no existe.")
         register_log(
             "update_register",
             OperationType.UPDATE.value,
@@ -776,15 +768,12 @@ def update_register(
 
     for row in iterator:
         if row.get(id_column) == str(id_value):
-            # 4C - Validamos el nuevo valor junto a su contexto antes de aplicar cualquier cambio
+            # Validamos el nuevo valor junto a su contexto antes de aplicar cualquier cambio
             merged_record = row.copy()
             merged_record[target_column] = update_value
             errores = validate_record_before_insert(merged_record)
 
             if errores:
-                print(
-                    f"Error: El valor '{update_value}' para '{target_column}' produce un registro inválido. Errores: {errores}"
-                )
                 register_log(
                     "update_register",
                     OperationType.UPDATE.value,
@@ -834,13 +823,9 @@ def update_multiple_fields(
         return False
 
     if not all(col in iterator.fieldnames for col in updates.keys()):
-        print("Error: Alguna de las columnas en el diccionario no existe en el archivo")
         register_log(
-            "update_multiple_fields",
-            OperationType.UPDATE.value,
-            0,
-            error="Columnas de actualizacion no existen",
-        )
+            "update_multiple_fields",OperationType.UPDATE.value,0,error="Columnas de actualizacion no existen",)
+        
         return False
 
     record_found = False
@@ -853,15 +838,8 @@ def update_multiple_fields(
             errores = validate_record_before_insert(merged_record)
 
             if errores:
-                print(
-                    f"Error: Uno o más valores del update no son válidos. Errores: {errores}"
-                )
                 register_log(
-                    "update_multiple_fields",
-                    OperationType.UPDATE.value,
-                    0,
-                    error="Valores de actualizacion no validos",
-                )
+                    "update_multiple_fields",OperationType.UPDATE.value,0,error="Valores de actualizacion no validos",)
                 return False
 
             for key, value in updates.items():
@@ -870,23 +848,14 @@ def update_multiple_fields(
         writer.writerow(row)
 
     if not record_found:
-        print(f'No se encontró ningún registro con {id_column} = {id_value}"')
         register_log(
-            "update_multiple_fields",
-            OperationType.UPDATE.value,
-            0,
-            error=f"ID {id_value} no encontrado",
-        )
+            "update_multiple_fields",OperationType.UPDATE.value,0,error=f"ID {id_value} no encontrado",)
     else:
         register_log(
-            "update_multiple_fields", OperationType.UPDATE.value, 1, error="None"
-        )
+            "update_multiple_fields", OperationType.UPDATE.value, 1, error="None",)
 
     return record_found
-
-
 ### 5. Eliminación de registros en datasets
-
 
 def delete_record_by_id(
     iterator: csv.DictReader,
@@ -901,17 +870,11 @@ def delete_record_by_id(
 
     # Verificamos si la columna id existe en el archivo
     if id_column not in iterator.fieldnames:
-        print(f"Error: la comuna '{id_column}' no existe")
         register_log(
-            "delete_record_by_id",
-            OperationType.DELETE.value,
-            0,
-            error=f"Columna {id_column} no existe",
-        )
+            "delete_record_by_id",OperationType.DELETE.value,0,error=f"Columna {id_column} no existe",)
         return False
 
     record_found = False
-
     # Iteracion sobre el archivo original
     for row in iterator:
         if row.get(id_column) == str(id_value):
@@ -920,15 +883,11 @@ def delete_record_by_id(
             writer.writerow(row)
 
     if not record_found:
-        print(f"Error: no se encontro ningun registro con {id_column} = {id_value}")
         register_log(
-            "delete_record_by_id",
-            OperationType.DELETE.value,
-            0,
-            error=f"ID {id_value} no encontrado",
-        )
+            "delete_record_by_id",OperationType.DELETE.value,0,error=f"ID {id_value} no encontrado",)
     else:
-        register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
+        register_log(
+            "delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
     return record_found
 
@@ -946,11 +905,8 @@ def delete_record_for_atribute(
     # Verificamos si la columna a evaluar realmente existe en el archivo
     if column not in iterator.fieldnames:
         register_log(
-            "delete_record_for_atribute",
-            OperationType.DELETE.value,
-            0,
-            error=f"Columna {column} no existe",
-        )
+            "delete_record_for_atribute",OperationType.DELETE.value,0,error=f"Columna {column} no existe",)
+        
         return False
 
     deleted_count = 0
@@ -962,11 +918,7 @@ def delete_record_for_atribute(
             deleted_count += 1
 
     register_log(
-        "delete_record_for_atribute",
-        OperationType.DELETE.value,
-        deleted_count,
-        error="None",
-    )
+        "delete_record_for_atribute",OperationType.DELETE.value,deleted_count,error="None",)
 
     return True
 
@@ -993,20 +945,16 @@ def delete_record_by_condition(
 
     if column not in iterator.fieldnames:
         register_log(
-            "delete_record_by_condition",
-            OperationType.DELETE.value,
-            0,
-            error=f"Columna {column} no existe",
-        )
+            "delete_record_by_condition",OperationType.DELETE.value,0,error=f"Columna {column} no existe",
+            )
+        
         return False
 
     if condition not in conditions:
         register_log(
-            "delete_record_by_condition",
-            OperationType.DELETE.value,
-            0,
-            error=f"Condicion {condition} no valida",
+            "delete_record_by_condition",OperationType.DELETE.value,0,error=f"Condicion {condition} no valida",
         )
+
         return False
 
     cd = conditions[condition]
@@ -1065,17 +1013,14 @@ def sanitize_automatic(
 ):
     """
     Sanitiza el dataset.
-
     Parametros:
         manager: Instancia se encarga de manejar las operaciones de datasets.
         id_col: Columna que sera la id
         essential_fields: Columnas que se consideran esenciales para que la informacion taxonomica este completa
         date_cols: Columnas que representan  fehcas
-
     Retorno:
         succes sera un bool que es el retrono de la funcion que elimina registros
     """
-
     # Obtenemos los resultados de calidad para el informe
     _, results = quality_resume(manager, essential_fields)
 
@@ -1115,10 +1060,7 @@ def sanitize_automatic(
 
     return success
 
-
 ### 6. Registro de operaciones
-
-
 def current_date_time() -> datetime:
     """
     Esta funcion retorna la hora y fecha actual wn formato de tupla.
@@ -1129,11 +1071,9 @@ def current_date_time() -> datetime:
 
 def register_log(name, type, records, error=None):
     """
-    Registra un log correspondiente a la operación de
-    la función en el archivo operations.log
+    Registra un log correspondiente a la operación de la función en el archivo operations.log
     """
     date = current_date_time()
     line = f"{date} | {name} | {type} | {records} | {error}\n"
-
     with open("operations.log", "a") as f:
         f.write(line)
