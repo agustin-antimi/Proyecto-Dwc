@@ -1280,8 +1280,8 @@ def delete_record_by_condition(
     """
     # Diccionario de funciones lambda para interpretar dinamicamente los operadores matematicos
     conditions = {
-        "==": lambda a, b: a == b,
-        "!=": lambda a, b: a != b,
+        "==": lambda a, b: str(a).strip() == str(b).strip(),
+        "!=": lambda a, b: str(a).strip() != str(b).strip(),
         ">": lambda a, b: float(a) > float(b),
         ">=": lambda a, b: float(a) >= float(b),
         "<": lambda a, b: float(a) < float(b),
