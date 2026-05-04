@@ -211,3 +211,6 @@ __marimo__/
 
 # txt files
 *.txt
+
+#Exception License File
+!LICENSE.txt
