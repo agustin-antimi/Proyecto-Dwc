@@ -319,7 +319,7 @@ def dates_validation(records: Any, date_columns: list) -> list:
     return incorrect_records
 
 
-def duplicate_id(records: csv.DictReader) -> dict:
+def duplicate_id(records: csv.DictReader, id_column: str) -> dict:
     """
     Esta funcion detecta cuantos registros duplicados hay y cual es su ID
     """
@@ -327,7 +327,7 @@ def duplicate_id(records: csv.DictReader) -> dict:
 
     # Iteracion sobre los registros
     for line in records:
-        id_value = line["gbifID"]
+        id_value = line[id_column]
         # Incrementamos el contador del ID, inicializando en 0 si es su primera aparicion
         count[id_value] = count.get(id_value, 0) + 1
 
@@ -366,9 +366,49 @@ def detect_innapropiate_values(records: Any, column: str, domain: list) -> list:
         # Verificacion si el valor esta en el dominio
         if valor not in domain:
             innapropiate_values.add(valor)
+        # Verificacion si el valor esta en el dominio
+        if valor not in domain:
+            innapropiate_values.add(valor)
 
     return list(innapropiate_values)
 
+
+def detect_country_code(records: Any, column="countryCode",domain=None) -> list:
+    """"
+    Funcion que esta hecha para detectar valores incorrectos en country code.
+    Utiliza una lista de ISO de paises.
+    """
+    # Lista de codigos ISO
+    codes = [
+    "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", 
+    "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", 
+    "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", 
+    "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", 
+    "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", 
+    "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", 
+    "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", 
+    "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", 
+    "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", 
+    "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "ID", 
+    "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", 
+    "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", 
+    "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", 
+    "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", 
+    "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", 
+    "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", 
+    "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", 
+    "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", 
+    "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", 
+    "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", 
+    "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", 
+    "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", 
+    "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", 
+    "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", 
+    "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW", "ZZ", "XZ"
+    ]
+    
+    domain = codes
+    return detect_innapropiate_values(records, column,domain)
 
 def uncertantly_validation(records: Any) -> list:
     """
@@ -382,7 +422,7 @@ def uncertantly_validation(records: Any) -> list:
     incomplete_records = []
     # iteracion sobre registros
     for record in records:
-        value_str = record.get("UncertaintyInMeters")
+        value_str = record.get("coordinateUncertaintyInMeters")
         try:
             # Intentamos convertir a float para validar que sea numerico
             value = float(value_str)
@@ -418,7 +458,7 @@ def taxonomy_validation(records: Any, essential_fields: list) -> list:
 
 
 def quality_resume(
-    manager: DatasetManager, essential_fields: list, date_column: str
+    manager: DatasetManager, essential_fields: list, date_column: str, id_column: str
 ) -> tuple[str, dict[str, Any]]:
     """
     Esta funcion genera un resumen de la calidad del dataset.
@@ -440,7 +480,7 @@ def quality_resume(
     total_len = manager.read(amount_records)
     invalid_coordinates = manager.read(cordinates_validation)
     invalid_dates = manager.read(dates_validation, date_column)
-    duplicate_records = manager.read(duplicate_id)
+    duplicate_records = manager.read(duplicate_id, id_column)
     incomplete_taxonomy = manager.read(taxonomy_validation, essential_fields)
 
     result = {
@@ -664,7 +704,7 @@ def insert_record(
     writer: csv.DictWriter,
     id_column: str,
     date_columns: list = None,
-    essential_fields: list = None
+    essential_fields: list = None,
 ) -> bool:
     """
     Lee el dataset original, agrega uno o más registros ingresados por teclado
@@ -1135,7 +1175,7 @@ def register_log(name, type, records, error=None):
     """
     Registra un log correspondiente a la operación de la función en el archivo operations.log
     """
-    root = ROOTS['logs']
+    root = ROOTS["logs"]
     date = current_date_time()
     line = f"{date},{name},{type},{records},{error}\n"
     with open("operations.log", "a") as f:
