@@ -959,8 +959,8 @@ def update_multiple_fields(
         writer.writerow(row)
 
     if not record_found:
-         print(f"Aviso: No se encontró ningún registro con {id_column} = {id_value}")
-         register_log(
+        print(f"Aviso: No se encontró ningún registro con {id_column} = {id_value}")
+        register_log(
             "update_multiple_fields",
             OperationType.UPDATE.value,
             0,
