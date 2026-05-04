@@ -1430,7 +1430,10 @@ def register_log(name, type, records, error=None):
     Registra un log correspondiente a la operación de la función en el archivo operations.log
     """
     root = ROOTS["logs"]
+    # Convertimos la ruta a un string absoluto explícitamente para evitar 
+    # que Jupyter Notebook cree el archivo en su directorio de ejecución.
+    log_path = str(root.resolve())
     date = current_date_time()
     line = f"{date},{name},{type},{records},{error}\n"
-    with open(root, "a", encoding="utf-8") as f:
+    with open(log_path, "a", encoding="utf-8") as f:
         f.write(line)
