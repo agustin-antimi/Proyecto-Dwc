@@ -223,8 +223,6 @@ def longitud_latitude_cordinates_validation(records: Any) -> tuple:
 
     # Verificamos que esten las columnas necesarias, y sino hacemos un early return
     if not has_fields:
-        print("No se encontraron las columnas de latitud o longitud")
-
         return (0, [])
 
     # Iteramos sobre sobre los registros
@@ -423,6 +421,11 @@ def uncertantly_validation(records: Any) -> list:
     # iteracion sobre registros
     for record in records:
         value_str = record.get("coordinateUncertaintyInMeters")
+
+        # Si el campo no existe o esta vacio, lo omitimos ya que es opcional
+        if not value_str or str(value_str).strip() == "":
+            continue
+
         try:
             # Intentamos convertir a float para validar que sea numerico
             value = float(value_str)
@@ -796,6 +799,8 @@ def update_record(
     id_value: str,
     target_column: str,
     update_value: str,
+    date_columns: list = None,
+    essential_fields: list = None,
 ) -> bool:
     """
     Esta funcion dado un id y su columna, actualiza el valor
@@ -810,6 +815,15 @@ def update_record(
         )
         return False
 
+    if target_column not in iterator.fieldnames:
+        register_log(
+            "update_register",
+            OperationType.UPDATE.value,
+            0,
+            error=f"Columna {target_column} no existe",
+        )
+        return False
+
     record_found = False
 
     for row in iterator:
@@ -818,9 +832,12 @@ def update_record(
             # Creamos una copia para evitar mutar la fila original en caso de que la validacion falle
             merged_record = row.copy()
             merged_record[target_column] = update_value
-            errores = validate_record_before_insert(merged_record)
+            errores = validate_record_before_insert(
+                merged_record, date_columns, essential_fields
+            )
 
             if errores:
+                print(f"Error al actualizar el registro con {id_column} = {id_value}.\nErrores detectados: {errores}")
                 register_log(
                     "update_register",
                     OperationType.UPDATE.value,
@@ -854,6 +871,8 @@ def update_multiple_fields(
     id_column: str,
     id_value: str,
     updates: dict,
+    date_columns: list = None,
+    essential_fields: list = None,
 ) -> bool:
     """
     Esta funcion permite actualizar varios campos de un registro
@@ -886,9 +905,12 @@ def update_multiple_fields(
             # 4C - Validamos todos los nuevos valores junto al registro original
             merged_record = row.copy()
             merged_record.update(updates)
-            errores = validate_record_before_insert(merged_record)
+            errores = validate_record_before_insert(
+                merged_record, date_columns, essential_fields
+            )
 
             if errores:
+                print(f"Error al actualizar campos multiples del registro con {id_column} = {id_value}.\nErrores detectados: {errores}")
                 register_log(
                     "update_multiple_fields",
                     OperationType.UPDATE.value,
