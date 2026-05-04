@@ -112,8 +112,10 @@ def values_frequency(records: csv.DictReader, column: str) -> dict:
     Recibe el iterador y una columna.
     Retorna la cantiad de veces que aparece cada valor en dicha columna.
     """
-    if records.fieldnames is None or column not in records.fieldnames:
-        return {}
+    if records.fieldnames is None:
+        raise ValueError("El archivo CSV no tiene encabezados definidos.")
+    if column not in records.fieldnames:
+        raise KeyError(f"La columna '{column}' no se encontró. Columnas disponibles: {records.fieldnames}")
 
     # Se utiliza Counter para contabilizar la cantidad de veces que aparece cada valor en la columna:
     frecuencias = Counter(fila[column] for fila in records if column in fila)
@@ -295,6 +297,9 @@ def dates_validation(records: Any, date_columns: list) -> list:
     - sea posterior al año actual
     Retorna la lista de los registros que no cumplan esa condicion.
     """
+    if isinstance(date_columns,str):
+        date_columns = [date_columns]
+    
     incorrect_records = []
     current_year = datetime.now().year
 
