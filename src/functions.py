@@ -200,45 +200,51 @@ def completely_null_columns(records: csv.DictReader) -> list:
 ### 2. validacion y calidad de datos
 def longitud_latitude_cordinates_validation(records: Any) -> tuple:
     """
-    Verifica que la longitud y latitud se encuentren en un rango de
-    valores correctos. A su vez, verifica si existen valores que no
-    pueden convertirse a numeros. Retorna la cantidad de registros invalidos.
+    Verifica que la longitud y latitud se encuentren en un rango de valores correctos.
+    Evalúa tanto 'decimalLatitude'/'latitudeDecimal' como 'decimalLongitude'/'longitudeDecimal'.
+    Retorna: (cantidad_invalidos, listado_incorrectos).
     """
     cantidad = 0
     registros_invalidos = []
 
-    has_fields = True
-    # Verifico si es un DictReader
-    if hasattr(records, "fieldnames"):
-        if (
-            records.fieldnames is None
-            or "decimalLatitude" not in records.fieldnames
-            or "decimalLongitude" not in records.fieldnames
-        ):
-            has_fields = False
-    # Verifico si es una lista
+    #Identificamos los encabezados disponibles
+    fieldnames = []
+    if hasattr(records, "fieldnames") and records.fieldnames:
+        fieldnames = records.fieldnames
     elif isinstance(records, list) and len(records) > 0:
-        if "decimalLatitude" not in records[0] or "decimalLongitude" not in records[0]:
-            has_fields = False
+        fieldnames = list(records[0].keys())
 
-    # Verificamos que esten las columnas necesarias, y sino hacemos un early return
-    if not has_fields:
+    
+    # Nombres posibles para Latitud y Longitud
+    nombres_lat = ["decimalLatitude", "latitudeDecimal"]
+    nombres_lon = ["decimalLongitude", "longitudeDecimal"]
+
+    # Detectamos qué nombre de columna está presente en este dataset específico
+    col_lat = next((c for c in nombres_lat if c in fieldnames), None)
+    col_lon = next((c for c in nombres_lon if c in fieldnames), None)
+
+    # Si falta alguna de las dos columnas necesarias, no podemos validar rangos
+    if not col_lat or not col_lon:
         return (0, [])
 
-    # Iteramos sobre sobre los registros
+    #Procesamiento de registros
     for record in records:
         try:
-            # Caseteo de ambos campos a float
-            lat = float(record.get("decimalLatitude"))
-            lon = float(record.get("decimalLongitude"))
+            # Obtenemos los valores usando las claves detectadas dinámicamente
+            val_lat = record.get(col_lat)
+            val_lon = record.get(col_lon)
 
-            # Verificamos si las coordenadas estan dentro de los limites geograficos validos globales
-            if lat < -90 or lat > 90 or lon < -180 or lon > 180:
+            # Intentamos la conversión a número]
+            lat = float(val_lat)
+            lon = float(val_lon)
+
+            # Verificamos los rangos: Latitud [-90, 90] y Longitud [-180, 180]
+            if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
                 registros_invalidos.append(record)
                 cantidad += 1
 
         except (ValueError, TypeError):
-            # Error en el casteo se agrega com invalido
+            # Si no se puede convertir a número, se considera registro inválido
             registros_invalidos.append(record)
             cantidad += 1
 
