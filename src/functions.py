@@ -371,42 +371,268 @@ def detect_innapropiate_values(records: Any, column: str, domain: list) -> list:
     return list(innapropiate_values)
 
 
-def detect_country_code(records: Any, column="countryCode",domain=None) -> list:
-    """"
+def detect_country_code(records: Any, column="countryCode", domain=None) -> list:
+    """ "
     Funcion que esta hecha para detectar valores incorrectos en country code.
     Utiliza una lista de ISO de paises.
     """
     # Lista de codigos ISO
     codes = [
-    "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", 
-    "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", 
-    "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", 
-    "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", 
-    "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", 
-    "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", 
-    "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", 
-    "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", 
-    "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", 
-    "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU", "ID", 
-    "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", 
-    "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", 
-    "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", 
-    "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", 
-    "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", 
-    "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", 
-    "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", 
-    "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", 
-    "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", 
-    "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SJ", 
-    "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", 
-    "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", 
-    "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", 
-    "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", 
-    "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW", "ZZ", "XZ"
+        "AE",
+        "AF",
+        "AG",
+        "AI",
+        "AL",
+        "AM",
+        "AO",
+        "AQ",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AW",
+        "AX",
+        "AZ",
+        "BA",
+        "BB",
+        "BD",
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BO",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BY",
+        "BZ",
+        "CA",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CH",
+        "CI",
+        "CK",
+        "CL",
+        "CM",
+        "CN",
+        "CO",
+        "CR",
+        "CU",
+        "CV",
+        "CW",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DJ",
+        "DK",
+        "DM",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "EG",
+        "EH",
+        "ER",
+        "ES",
+        "ET",
+        "FI",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GA",
+        "GB",
+        "GD",
+        "GE",
+        "GF",
+        "GG",
+        "GH",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GR",
+        "GS",
+        "GT",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "ID",
+        "IE",
+        "IL",
+        "IM",
+        "IN",
+        "IO",
+        "IQ",
+        "IR",
+        "IS",
+        "IT",
+        "JE",
+        "JM",
+        "JO",
+        "JP",
+        "KE",
+        "KG",
+        "KH",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KR",
+        "KW",
+        "KY",
+        "KZ",
+        "LA",
+        "LB",
+        "LC",
+        "LI",
+        "LK",
+        "LR",
+        "LS",
+        "LT",
+        "LU",
+        "LV",
+        "LY",
+        "MA",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MM",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MV",
+        "MW",
+        "MX",
+        "MY",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NG",
+        "NI",
+        "NL",
+        "NO",
+        "NP",
+        "NR",
+        "NU",
+        "NZ",
+        "OM",
+        "PA",
+        "PE",
+        "PF",
+        "PG",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PT",
+        "PW",
+        "PY",
+        "QA",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "RW",
+        "SA",
+        "SB",
+        "SC",
+        "SD",
+        "SE",
+        "SG",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SN",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SV",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TH",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TR",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UA",
+        "UG",
+        "UM",
+        "US",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VN",
+        "VU",
+        "WF",
+        "WS",
+        "YE",
+        "YT",
+        "ZA",
+        "ZM",
+        "ZW",
+        "ZZ",
+        "XZ",
     ]
-    
+
     domain = codes
-    return detect_innapropiate_values(records, column,domain)
+    return detect_innapropiate_values(records, column, domain)
+
 
 def uncertantly_validation(records: Any) -> list:
     """
@@ -679,7 +905,7 @@ def create_record(records: Any, record_object, column: str) -> dict:
         if hasattr(record_object, "add_values"):
             record_object.add_values({column: nuevo_id_aleatorio})
             return record_object.values_columns()
-        
+
         record_object[column] = nuevo_id_aleatorio
         return record_object
 
@@ -706,7 +932,7 @@ def create_record(records: Any, record_object, column: str) -> dict:
     if hasattr(record_object, "add_values"):
         record_object.add_values({column: nuevo_id})
         return record_object.values_columns()
-        
+
     record_object[column] = nuevo_id
     return record_object
 
@@ -758,7 +984,10 @@ def insert_record(
 
     writer.writerows(records + processed_new_records)
     register_log(
-        "insert_record", OperationType.INSERT.value, len(processed_new_records), error="None"
+        "insert_record",
+        OperationType.INSERT.value,
+        len(processed_new_records),
+        error="None",
     )
 
     return True
@@ -789,7 +1018,7 @@ def get_records_by_conditions(
         if match:
             results.append(row)
 
-    return results        
+    return results
 
 
 def update_record(
@@ -837,7 +1066,9 @@ def update_record(
             )
 
             if errores:
-                print(f"Error al actualizar el registro con {id_column} = {id_value}.\nErrores detectados: {errores}")
+                print(
+                    f"Error al actualizar el registro con {id_column} = {id_value}.\nErrores detectados: {errores}"
+                )
                 register_log(
                     "update_register",
                     OperationType.UPDATE.value,
@@ -862,7 +1093,7 @@ def update_record(
     else:
         register_log("update_register", OperationType.UPDATE.value, 1, error="None")
 
-    return record_found
+    return True
 
 
 def update_multiple_fields(
@@ -910,7 +1141,9 @@ def update_multiple_fields(
             )
 
             if errores:
-                print(f"Error al actualizar campos multiples del registro con {id_column} = {id_value}.\nErrores detectados: {errores}")
+                print(
+                    f"Error al actualizar campos multiples del registro con {id_column} = {id_value}.\nErrores detectados: {errores}"
+                )
                 register_log(
                     "update_multiple_fields",
                     OperationType.UPDATE.value,
@@ -939,7 +1172,7 @@ def update_multiple_fields(
             error="None",
         )
 
-    return record_found
+    return True
 
 
 ### 5. Eliminación de registros en datasets
@@ -984,7 +1217,7 @@ def delete_record_by_id(
     else:
         register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
-    return record_found
+    return True
 
 
 def delete_record_for_atribute(
@@ -1009,9 +1242,17 @@ def delete_record_for_atribute(
         return False
 
     deleted_count = 0
+
+    # Si el usuario pasa un string o numero suelto por error en lugar de un set/lista, lo envolvemos
+    if isinstance(atributes_to_delete, (str, int, float)):
+        atributes_to_delete = {atributes_to_delete}
+
+    # Convertimos atributos a string y quitamos espacios en blanco accidentales
+    str_attributes = {str(attr).strip() for attr in atributes_to_delete}
+
     # Iteracion sobre el archivo original
     for row in iterator:
-        if row.get(column) not in atributes_to_delete:
+        if str(row.get(column)).strip() not in str_attributes:
             writer.writerow(row)
         else:
             deleted_count += 1
