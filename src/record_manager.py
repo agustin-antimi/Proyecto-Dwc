@@ -42,6 +42,7 @@ class Record:
         try:
             # Comprobamos si las keys de los atributos son un subconjunto de las columnas validas
             if not set(atributes.keys()).issubset(self.columns.keys()):
+                print(f"Alguna de los campos no estan dentro del header")
                 return False
             
             # Si llegamos hasta aca, todas las keys son validas.

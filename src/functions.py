@@ -741,14 +741,11 @@ def insert_record(
         register_log("insert_record", "ERROR", 0, error="Columnas no coinciden")
         return False
 
-    records = list(iterator)
-
     # Si recibimos un único registro, lo convertimos a lista para procesarlo en el bucle
     if not isinstance(new_records_input, list):
         new_records_input = [new_records_input]
 
-    processed_new_records = []
-
+    # Validamos todos los registros antes de procesar el iterador y escribir
     for i, record in enumerate(new_records_input):
         # 4C - validación
         errores = validate_record_before_insert(record, date_columns, essential_fields)
@@ -764,11 +761,31 @@ def insert_record(
             )
             return False
 
-        # 4D - agrega ID y retorna dict listo para el CSV
-        final_record = create_record(records, record, id_column)
-        processed_new_records.append(final_record)
+    # Procesamos el archivo fila por fila, escribimos y guardamos solo los IDs
+    mock_records = []
+    for row in iterator:
+        writer.writerow(row)
+        # Extraemos solo el campo id para create_record y así reducir drásticamente la memoria
+        if id_column in row:
+            mock_records.append({id_column: row[id_column]})
+        else:
+            mock_records.append({})
 
-    writer.writerows(records + processed_new_records)
+    processed_new_records = []
+
+    for record in new_records_input:
+        # 4D - agrega ID y retorna dict listo para el CSV
+        final_record = create_record(mock_records, record, id_column)
+        processed_new_records.append(final_record)
+        
+        # Actualizamos la lista de IDs para los siguientes registros
+        if id_column in final_record:
+            mock_records.append({id_column: final_record[id_column]})
+        else:
+            mock_records.append({})
+            
+        writer.writerow(final_record)
+
     register_log(
         "insert_record",
         OperationType.INSERT.value,
@@ -778,9 +795,7 @@ def insert_record(
 
     return True
 
-
 ### 4. Actualización de registros endatasets
-
 
 def get_records_by_conditions(
     iterator: csv.DictReader, conditions: dict["str":Any]
