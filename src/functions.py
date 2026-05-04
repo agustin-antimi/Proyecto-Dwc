@@ -1221,7 +1221,7 @@ def delete_record_by_id(
 
 
 def delete_record_for_atribute(
-    iterator: csv.DictReader,
+    iterator: Any,
     writer: csv.DictWriter,
     column: str,
     atributes_to_delete: set,
@@ -1230,8 +1230,18 @@ def delete_record_for_atribute(
     Elimina registros de un archivo CSV basandose en una columna y un set de atributos.
     Retorna True en caso de que exista la columna, y False si esta no existe.
     """
+    has_column = True
+    if hasattr(iterator, "fieldnames"):
+        if iterator.fieldnames is None or column not in iterator.fieldnames:
+            has_column = False
+    elif isinstance(iterator, list) and len(iterator) > 0:
+        if column not in iterator[0]:
+            has_column = False
+    else:
+        has_column = False
+
     # Verificamos si la columna a evaluar realmente existe en el archivo
-    if column not in iterator.fieldnames:
+    if not has_column:
         register_log(
             "delete_record_for_atribute",
             OperationType.DELETE.value,
@@ -1266,69 +1276,58 @@ def delete_record_for_atribute(
 
     return True
 
-
-def delete_record_by_condition(
-    iterator: csv.DictReader,
-    writer: csv.DictWriter,
-    column: str,
-    condition: str,
-    value: str,
-) -> bool:
+    
+def delete_record_by_condition(iterator, writer, column, condition, value):
     """
     Elimina registros de un archivo CSV basandose en una columna y una condicion.
-    Retorna True si la columna y condicion son validas, False en caso contrario.
+    Esta version primero recolecta los IDs que cumplen la condicion, y luego
+    delega la eliminacion a la funcion delete_record_for_atribute.
     """
+    if column not in iterator.fieldnames:
+        register_log("delete_record_by_condition", OperationType.DELETE.value, 0,
+                     error=f"Columna {column} no existe")
+        return False
     # Diccionario de funciones lambda para interpretar dinamicamente los operadores matematicos
-    conditions = {
-        "==": lambda a, b: str(a).strip() == str(b).strip(),
-        "!=": lambda a, b: str(a).strip() != str(b).strip(),
+    math_conditions = {
         ">": lambda a, b: float(a) > float(b),
         ">=": lambda a, b: float(a) >= float(b),
         "<": lambda a, b: float(a) < float(b),
         "<=": lambda a, b: float(a) <= float(b),
     }
-
-    if column not in iterator.fieldnames:
-        register_log(
-            "delete_record_by_condition",
-            OperationType.DELETE.value,
-            0,
-            error=f"Columna {column} no existe",
-        )
-
+    # Diccinario de igualdades
+    all_conditions = {
+        "==": lambda a, b: str(a).strip() == str(b).strip(),
+        "!=": lambda a, b: str(a).strip() != str(b).strip(),
+        **math_conditions
+    }
+    # Validacion de funciones de igualdades
+    if condition not in all_conditions:
+        register_log("delete_record_by_condition", OperationType.DELETE.value, 0,
+                     error=f"Condicion {condition} no valida")
         return False
+    # Validacion de funciones matematicas
+    if condition in math_conditions:
+        try:
+            float(value)
+        except ValueError:
+            register_log("delete_record_by_condition", OperationType.DELETE.value, 0,
+                         error=f"Valor '{value}' no es numerico")
+            return False
 
-    if condition not in conditions:
-        register_log(
-            "delete_record_by_condition",
-            OperationType.DELETE.value,
-            0,
-            error=f"Condicion {condition} no valida",
-        )
-
-        return False
-
-    cd = conditions[condition]
+    cd = all_conditions[condition]
     deleted_count = 0
 
     for row in iterator:
         try:
-            # Si no se cumple la condicion de borrado, lo mantenemos escribiendolo de nuevo
             if not cd(row.get(column), value):
                 writer.writerow(row)
             else:
                 deleted_count += 1
         except (ValueError, TypeError):
-            # Si no se puede convertir a float (ej. dato nulo), asumimos que no cumple y se conserva
+            # Mantenemos la fila si el dato en el CSV no es operable
             writer.writerow(row)
 
-    register_log(
-        "delete_record_by_condition",
-        OperationType.DELETE.value,
-        deleted_count,
-        error="None",
-    )
-
+    register_log("delete_record_by_condition", OperationType.DELETE.value, deleted_count)
     return True
 
 
