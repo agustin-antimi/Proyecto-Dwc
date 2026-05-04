@@ -672,8 +672,13 @@ def create_record(records: Any, record_object, column: str) -> dict:
 
     # Early return
     if not has_column:
-        record_object.add_values({column: random.randint(1, 99999)})
-        return record_object.values_columns()
+        nuevo_id_aleatorio = random.randint(1, 99999)
+        if hasattr(record_object, "add_values"):
+            record_object.add_values({column: nuevo_id_aleatorio})
+            return record_object.values_columns()
+        
+        record_object[column] = nuevo_id_aleatorio
+        return record_object
 
     lista_ids = []
     ultimo_id = 0
@@ -695,19 +700,24 @@ def create_record(records: Any, record_object, column: str) -> dict:
     else:
         nuevo_id = random.randint(1, 999999)
 
-    record_object.add_values({column: nuevo_id})
-    return record_object.values_columns()
+    if hasattr(record_object, "add_values"):
+        record_object.add_values({column: nuevo_id})
+        return record_object.values_columns()
+        
+    record_object[column] = nuevo_id
+    return record_object
 
 
 def insert_record(
     iterator: csv.DictReader,
     writer: csv.DictWriter,
     id_column: str,
+    new_records_input: Any,
     date_columns: list = None,
     essential_fields: list = None,
 ) -> bool:
     """
-    Lee el dataset original, agrega uno o más registros ingresados por teclado
+    Lee el dataset original, agrega uno o más registros pasados como argumento (objetos Record)
     y los escribe en el writer (processed_datasets).
     Retorna True si todos los registros son válidos y fueron insertados.
     """
@@ -717,38 +727,19 @@ def insert_record(
         return False
 
     records = list(iterator)
-    # Filtramos la columna ID sin importar en que posicion del archivo se encuentre
-    non_id_columns = [col for col in iterator.fieldnames if col != id_column]
 
-    try:
-        num_records = int(input("¿Cuántos registros querés insertar? "))
-    except ValueError:
-        print("Cantidad inválida.")
-        register_log(
-            "insert_record",
-            "ERROR",
-            0,
-            error="Cantidad de registros invalida (ValueError)",
-        )
-        return False
+    # Si recibimos un único registro, lo convertimos a lista para procesarlo en el bucle
+    if not isinstance(new_records_input, list):
+        new_records_input = [new_records_input]
 
-    new_records = []
+    processed_new_records = []
 
-    for i in range(num_records):
-        print(f"\nRegistro {i + 1} de {num_records}:")
-
-        # 4B - registro vacío (se crea con todas las columnas para soportar el ID)
-        record = Record(iterator.fieldnames)
-
-        # completamos con el input del usuario
-        values = {col: input(f"{col}: ") for col in non_id_columns}
-        record.add_values(values)
-
+    for i, record in enumerate(new_records_input):
         # 4C - validación
         errores = validate_record_before_insert(record, date_columns, essential_fields)
         if errores:
             print(
-                f"El registro {i + 1} no es válido, no se insertó ningún registro. Errores detectados: {errores}"
+                f"El registro {i + 1} no es válido, no se insertó ningún registro.\nErrores detectados: {errores}"
             )
             register_log(
                 "insert_record",
@@ -760,12 +751,11 @@ def insert_record(
 
         # 4D - agrega ID y retorna dict listo para el CSV
         final_record = create_record(records, record, id_column)
-        new_records.append(final_record)
+        processed_new_records.append(final_record)
 
-    writer.writeheader()
-    writer.writerows(records + new_records)
+    writer.writerows(records + processed_new_records)
     register_log(
-        "insert_record", OperationType.INSERT.value, len(new_records), error="None"
+        "insert_record", OperationType.INSERT.value, len(processed_new_records), error="None"
     )
 
     return True
@@ -795,6 +785,8 @@ def get_records_by_conditions(
 
         if match:
             results.append(row)
+
+    return results        
 
 
 def update_record(
@@ -1178,5 +1170,5 @@ def register_log(name, type, records, error=None):
     root = ROOTS["logs"]
     date = current_date_time()
     line = f"{date},{name},{type},{records},{error}\n"
-    with open("operations.log", "a") as f:
+    with open(root, "a", encoding="utf-8") as f:
         f.write(line)
