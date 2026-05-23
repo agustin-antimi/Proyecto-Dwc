@@ -1,4 +1,11 @@
 import streamlit as st
+import sys
+sys.path.append("src")
+
+from ui import render_dataset_selector
+
+render_dataset_selector()
+
 
 # Configuracion inicial de la app
 st.set_page_config(page_title="Bio-Data App", page_icon="🌿", layout="centered")

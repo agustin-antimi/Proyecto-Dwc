@@ -2,6 +2,13 @@ import streamlit as st
 import csv
 import os
 from config import ROOTS
+import sys
+
+# importamos el selector
+sys.path.append("src")
+from ui import render_dataset_selector
+
+render_dataset_selector()
 
 st.set_page_config(page_title="Estado del Sistema", layout="wide")
 

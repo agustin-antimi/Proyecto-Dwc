@@ -1241,6 +1241,20 @@ def register_log(name, type, records, error=None):
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(line)
 
+### Parte 2
+
+# 1. Carga y selección de datasets
+
+# 2. Pagina de Busqueda 
+
+# 3. Pagina de Visualizacion
+
+# 4. Gestion de registros 
+
+# 5. Exploracion de datasets
+
+# 6. Pagina de Ficha de datos
+
 def load_df(dataset:str) -> pd.DataFrame:
     """
     Esta funcion recibe el nombre de uno de los dataset y lo retorna en un dataframe
