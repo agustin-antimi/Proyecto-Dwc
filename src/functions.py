@@ -1249,6 +1249,7 @@ def register_log(name, type, records, error=None):
 
 # 3. Pagina de Visualizacion
 
+
 # 4. Gestion de registros 
 
 # 5. Exploracion de datasets
