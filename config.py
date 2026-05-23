@@ -39,3 +39,24 @@ for name, root in ROOTS.items():
         # Si el archivo es el logs se crea el encabezado.
         if name == "logs":
             root.write_text(LOG_HEADER, encoding="utf-8")
+
+
+# Diccionario que contiene el encoding de cada dataset:
+
+ENCODINGS = {
+    "raw_iadiza_dataset": "utf-8",
+    "raw_inature_dataset": "utf-8",
+    "raw_xeno-canto_dataset": "utf-8",
+    "processed_iadiza_dataset": "utf-8",
+    "processed_inature_dataset": "utf-8",
+    "processed_xeno-canto_dataset": "utf-8",
+}
+
+SEPARATORS = {
+    "raw_iadiza_dataset": "\t",
+    "raw_inature_dataset": ",",
+    "raw_xeno-canto_dataset": ",",
+    "processed_iadiza_dataset": "\t",
+    "processed_inature_dataset": ",",
+    "processed_xeno-canto_dataset": ",",
+}

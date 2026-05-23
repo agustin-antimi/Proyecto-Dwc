@@ -7,7 +7,8 @@ from src.valid_operations import OperationType
 from typing import Any
 from src.dataset_manager import DatasetManager
 from src.record_manager import Record
-from config import ROOTS, LOG_HEADER
+from config import ROOTS, LOG_HEADER, ENCODINGS, SEPARATORS
+import pandas as pd
 
 
 ### 1.  Lectura del dataset
@@ -1078,7 +1079,7 @@ def delete_record_for_atribute(
 
     return True
 
-    
+
 def delete_record_by_condition(iterator, writer, column, condition, value):
     """
     Elimina registros de un archivo CSV basandose en una columna y una condicion.
@@ -1239,3 +1240,27 @@ def register_log(name, type, records, error=None):
     line = f"{date},{name},{type},{records},{error}\n"
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(line)
+
+def load_df(dataset:str) -> pd.DataFrame:
+    """
+    Esta funcion recibe el nombre de uno de los dataset y lo retorna en un dataframe
+    considerando el encoding y el separador correspondiente.
+    """
+
+    if dataset not in ROOTS:
+        raise KeyError(f'El dataset {dataset} no se encuentra entre los posibles datasets')
+
+    file = ROOTS[dataset]
+    encodingfile = ENCODINGS[dataset]
+    separatorfile = SEPARATORS [dataset]
+
+    if not file.exists():
+        raise FileNotFoundError(f'No se encontró el archivo {file}')
+
+    try:
+        df = pd.read_csv(file,encoding=encodingfile,sep=separatorfile)
+        return df
+    
+    except pd.errors.EmptyDataError:
+        print(f'Error: el archivo {file} esta vacio')
+        return pd.DataFrame()
