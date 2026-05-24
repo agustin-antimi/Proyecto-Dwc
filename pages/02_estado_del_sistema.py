@@ -118,33 +118,26 @@ if ruta_log and os.path.exists(str(ruta_log)):
 
                 fig2, ax2 = plt.subplots(figsize=(8, 4))
 
-                for tipo in df_agrupado.columns:
-                    color = colores_base.get(tipo.upper(), '#000000')
-                    ax2.fill_between(
-                        df_agrupado.index,
-                        df_agrupado[tipo],
-                        alpha=0.4,
-                        color=color,
-                        label=tipo
-                    )
-                    # Línea encima del área para mejor legibilidad
-                    ax2.plot(
-                        df_agrupado.index,
-                        df_agrupado[tipo],
-                        color=color,
-                        linewidth=1.5
-                    )
+                colores = [colores_base.get(tipo.upper(), '#000000') for tipo in df_agrupado.columns]
+
+                ax2.stackplot(
+                    df_agrupado.index,
+                    [df_agrupado[tipo] for tipo in df_agrupado.columns],
+                    labels=df_agrupado.columns,
+                    colors=colores,
+                    alpha=0.8
+                )
 
                 ax2.set_xlabel("Fecha")
                 ax2.set_ylabel("Cantidad de operaciones")
-                ax2.legend()
+                ax2.legend(loc="upper left")
                 ax2.grid(True, linestyle='--', alpha=0.5)
                 plt.xticks(rotation=45)
                 plt.tight_layout()
 
                 st.pyplot(fig2)
             else:
-                st.info("No hay datos para graficar.")       
+                st.info("No hay datos para graficar.")
 
         st.write("Operaciones realizadas:")
         # Eliminamos la columna 'fecha' auxiliar que creamos antes de mostrar la tabla
