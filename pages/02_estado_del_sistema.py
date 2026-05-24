@@ -4,10 +4,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from config import ROOTS
 import sys
-
-# Importamos el selector de datasets
-sys.path.append("src")
 from ui import render_dataset_selector
+
+sys.path.append("src")
 
 # Configuracion inicial de la pagina de Streamlit
 st.set_page_config(page_title="Estado del Sistema", layout="wide")
