@@ -9,6 +9,7 @@ from src.dataset_manager import DatasetManager
 from src.record_manager import Record
 from config import ROOTS, LOG_HEADER, ENCODINGS, SEPARATORS
 import pandas as pd
+from pathlib import Path
 
 
 ### 1.  Lectura del dataset
@@ -1279,3 +1280,7 @@ def load_df(dataset:str) -> pd.DataFrame:
     except pd.errors.EmptyDataError:
         print(f'Error: el archivo {file} esta vacio')
         return pd.DataFrame()
+
+def no_empty_file(path: Path) -> bool:
+    """Verifica si el archivo esta vacio"""
+    return path.exists() and path.stat().st_size > 0
