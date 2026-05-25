@@ -7,7 +7,6 @@ from config import ROOTS
 # Filtramos para que no se pueda seleccionar logs
 options = [k for k in ROOTS.keys() if k != "logs"]
 
-
 def show_info(dataset_selected: DatasetManager, selected: str) -> None:
     """Esta funcion renderiza informacion del dataset seleccionado"""
     # Muestra la cantidad de registros
@@ -18,7 +17,6 @@ def show_info(dataset_selected: DatasetManager, selected: str) -> None:
     st.markdown(f"Hora de seleccion: {st.session_state['selection_time']}.")
     # Muestra la ruta
     st.caption(f"`{ROOTS[selected]}`")
-
 
 def render_dataset_selector():
     """Selector de dataset en el sidebar"""
@@ -32,6 +30,7 @@ def render_dataset_selector():
         except ValueError:
             indice_actual = 0
 
+        # Mostramos un selectbox con los distintos datasetes
         selected = st.selectbox(
             label="Elegir dataset",
             options=options,

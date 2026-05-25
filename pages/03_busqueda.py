@@ -2,12 +2,12 @@ import streamlit as st
 import pandas as pd
 import sys
 from src.functions import load_df
+from ui import render_dataset_selector
+from config import ENCODINGS
 
 st.set_page_config(page_title="Búsqueda de Datos", layout="wide")
 
-# importamos el selector
 sys.path.append("src")
-from ui import render_dataset_selector
 
 st.title("Ya Disponible :)")    
 
@@ -164,3 +164,15 @@ st.subheader(f"Resultados de la búsqueda ({len(df_filtrado)} registros)")
 # Si el usuario no aplicó ningún filtro, verá el original.
 # Si aplicó varios, verá la intersección de todos.
 st.dataframe(df_filtrado, use_container_width=True)
+
+
+# Descarga de archivo
+
+csv = df.to_csv(index=False).encode(ENCODINGS[dataset_name])
+
+st.download_button(
+    label="Descargar CSV filtrado",
+    data=csv,
+    file_name=f"bio_data_{dataset_name}.csv",
+    mime="text/csv"
+)
