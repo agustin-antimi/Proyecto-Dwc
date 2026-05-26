@@ -176,3 +176,31 @@ st.download_button(
     file_name=f"bio_data_{dataset_name}.csv",
     mime="text/csv"
 )
+
+#Ejercicio 2e
+
+st.divider()
+st.subheader("Resumen estadístico del subconjunto filtrado")
+
+if len(df_filtrado) == 0:
+    st.info("No hay registros para resumir.")
+    
+else:
+   
+    col_nc    = mapeo_actual.get("nombre_cientifico")
+    col_pais  = mapeo_actual.get("pais")
+    col_prov  = mapeo_actual.get("provincia")
+    col_obs   = mapeo_actual.get("observador")
+
+    # Calculamos cada métrica solo si la columna existe en el df
+    especies_unicas    = df_filtrado[col_nc].dropna().nunique()   if col_nc   in df_filtrado.columns else "N/A"
+    paises_repr        = df_filtrado[col_pais].dropna().nunique() if col_pais in df_filtrado.columns else "N/A"
+    provincias_repr    = df_filtrado[col_prov].dropna().nunique() if col_prov in df_filtrado.columns else "N/A"
+    observadores_repr  = df_filtrado[col_obs].dropna().nunique()  if col_obs  in df_filtrado.columns else "N/A"
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Especies únicas",   especies_unicas)
+    m2.metric("Países",            paises_repr)
+    m3.metric("Provincias",        provincias_repr)
+    m4.metric("Observadores",      observadores_repr)
+
