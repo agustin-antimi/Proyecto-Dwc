@@ -116,6 +116,7 @@ if col_provincia:
 
 st.divider()
 
+#Ejercicio 3.b
 #######################################################################################################################################################
 if selected_dataset:
     st.header(f"Cantidad de registros por año - {selected_dataset}")
@@ -165,6 +166,32 @@ if selected_dataset:
 
 st.divider()
 
+# Ejercicio 3.C: 
+st.subheader("Frecuencia de Valores Taxonómicos")
+
+campo_taxonomico = st.selectbox(
+    "Seleccioná el nivel taxonómico para graficar:",
+    ["class", "order", "family"]
+)
+
+if campo_taxonomico in df.columns:
+    df_grafico = (
+        df[campo_taxonomico]
+        .dropna()
+        .value_counts()
+        .rename_axis(campo_taxonomico)
+        .rename("Total de Registros")
+        .to_frame()
+    )
+
+    st.bar_chart(df_grafico)
+
+    with st.expander("Ver tabla de datos del gráfico"):
+        st.dataframe(df_grafico)
+else:
+    st.warning(f"La columna '{campo_taxonomico}' no está disponible en este dataset.")
+
+st.divider()
 #######################################################################################################################################################
 
 # ==========================================
