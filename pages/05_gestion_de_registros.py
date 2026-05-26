@@ -1,9 +1,11 @@
 import streamlit as st
 import sys
 from dataset_manager import DatasetManager as dm
+from record_manager import Record
 import functions as fn
 from ui import render_dataset_selector
 import config
+from config import ROOTS
 
 # importamos el selector
 sys.path.append("src")
@@ -30,7 +32,7 @@ try:
 
     # Permitimos al usuario confirmar o seleccionar la columna de ID (buscando 'id' u 'occurrenceID' por defecto)
     opciones_columnas = list(df.columns)
-    
+
     col_default = (
         "id" if "id" in opciones_columnas
         else "occurrenceID" if "occurrenceID" in opciones_columnas
@@ -56,6 +58,63 @@ try:
             st.warning(
                 f"No se encontró ningún registro con el ID '{searching_id}' en la columna '{id_column}'."
             )
-            
+
 except Exception as e:
     st.error(f"Error al procesar el dataset: {e}")
+
+#########################################################################################
+st.divider()
+
+headers = dataset.read(fn.list_columns)
+
+id_col = (
+    "id"
+    if "id" in headers
+    else "occurrenceID" if "occurrenceID" in headers else headers[0]
+)
+form_fields = [h for h in headers if h != id_col]
+# PENDIENTE --> Armar lista de campos principales
+
+
+with st.form("Nuevo Registro", clear_on_submit=False):
+    st.write("Completá los campos para los atributos principales:")
+
+    input_data = {}
+
+    # Renderizamos inputs para cada columna
+    for field in form_fields:
+        input_data[field] = st.text_input(label=field)
+
+    submitted = st.form_submit_button("Confirmar y Guardar")
+
+    if submitted:
+        # Preparar el nuevo Record
+        nuevo_registro = Record(headers)
+        # add_values actualiza las columnas usando el diccionario de inputs
+        nuevo_registro.add_values(input_data)
+
+        # Validar los datos reutilizando funciones de la primera etapa
+        errores = fn.validate_record_before_insert(nuevo_registro)
+
+        if errores:
+            # Mostrar mensajes de error específicos
+            st.error(
+                "Error en la validación de los datos. Revisá los siguientes campos:"
+            )
+            for error in errores:
+                st.warning(f"⚠️ {error}")
+        else:
+            # Al confirmar, invocar funciones de inserción
+            success = dataset.process(
+                fn.insert_record,
+                target_path=None,
+                id_column=id_col,
+                new_records_input=nuevo_registro,
+            )
+
+            if success:
+                st.success(
+                    f"✅ ¡Registro insertado exitosamente en {selected_dataset}!"
+                )
+            else:
+                st.error("❌ Ocurrió un error interno al intentar guardar el registro.")
