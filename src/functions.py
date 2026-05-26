@@ -10,6 +10,8 @@ from src.record_manager import Record
 from config import ROOTS, LOG_HEADER, ENCODINGS, SEPARATORS
 import pandas as pd
 from pathlib import Path
+import streamlit as st
+from typing import Dict, Any, Optional, List
 
 
 ### 1.  Lectura del dataset
@@ -1254,6 +1256,183 @@ def register_log(name, type, records, error=None):
 # 4. Gestion de registros 
 
 # 5. Exploracion de datasets
+
+def get_non_empty_datasets(dataset_keys: list[str], roots: dict[str, str]) -> list[str]:
+    """Filtra y devuelve las claves de los datasets que tienen archivos no vacíos.
+
+    Args:
+        dataset_keys (List[str]): Lista con los nombres o claves de los datasets.
+        roots (Dict[str, str]): Diccionario que mapea las claves a sus rutas.
+
+    Returns:
+        List[str]: Lista de claves de datasets que contienen archivos no vacíos.
+    """
+    not_empty = []
+    for key in dataset_keys:
+        # Se verifica que la clave exista en ROOTS y que el archivo no esté vacío
+        if key in roots and no_empty_file(roots[key]):
+            not_empty.append(key)
+    return not_empty
+
+
+def calculate_valid_coords_pct(df: pd.DataFrame) -> float:
+    """Calcula el porcentaje de registros con coordenadas geográficas válidas.
+
+    Busca las columnas de latitud y longitud, y verifica que se encuentren
+    dentro de los límites terrestres reales (-90 a 90 para latitud, 
+    -180 a 180 para longitud).
+
+    Args:
+        df (pd.DataFrame): El DataFrame que contiene los datos del dataset.
+
+    Returns:
+        float: El porcentaje de coordenadas válidas (0.0 a 100.0).
+    """
+    total_records = len(df)
+    if total_records == 0:
+        return 0.0
+
+    # Identificación de columnas de latitud y longitud
+    col_lat = next((c for c in ["decimalLatitude", "latitudeDecimal"] if c in df.columns), None)
+    col_lon = next((c for c in ["decimalLongitude", "longitudeDecimal"] if c in df.columns), None)
+
+    if not col_lat or not col_lon:
+        return 0.0
+
+    lat = pd.to_numeric(df[col_lat], errors="coerce")
+    lon = pd.to_numeric(df[col_lon], errors="coerce")
+    
+    # Filtrado de coordenadas que estén dentro de los límites terrestres
+    valid_coords = (
+        lat.notna() & lon.notna() &
+        (lat >= -90) & (lat <= 90) &
+        (lon >= -180) & (lon <= 180)
+    )
+    
+    return (valid_coords.sum() / total_records) * 100
+
+
+def calculate_valid_dates_pct(df: pd.DataFrame) -> float:
+    """Calcula el porcentaje de registros con una fecha de evento válida.
+
+    Una fecha se considera válida si no es nula y su año no supera el año actual.
+
+    Args:
+        df (pd.DataFrame): El DataFrame que contiene los datos del dataset.
+
+    Returns:
+        float: El porcentaje de fechas válidas (0.0 a 100.0).
+    """
+    total_records = len(df)
+    col_fecha = "eventDate"
+    
+    if total_records == 0 or col_fecha not in df.columns:
+        return 0.0
+
+    dates = pd.to_datetime(df[col_fecha], errors="coerce", utc=True)
+    
+    # La fecha es válida si no es nula y el año es <= al actual
+    current_year = pd.Timestamp.now().year
+    valid_dates = dates.notna() & (dates.dt.year <= current_year)
+    
+    return (valid_dates.sum() / total_records) * 100
+
+
+def calculate_completed_fields_pct(df: pd.DataFrame) -> float:
+    """Calcula el porcentaje promedio de campos completados por registro.
+
+    Args:
+        df (pd.DataFrame): El DataFrame que contiene los datos del dataset.
+
+    Returns:
+        float: El porcentaje promedio de datos no nulos en el DataFrame.
+    """
+    if df.empty or len(df.columns) == 0:
+        return 0.0
+    return (df.notna().sum(axis=1) / len(df.columns)).mean() * 100
+
+
+def format_dataset_name(dataset_key: str) -> str:
+    """Formatea el nombre del dataset para una visualización más prolija.
+
+    Elimina prefijos y sufijos técnicos y convierte el texto a mayúsculas.
+
+    Args:
+        dataset_key (str): La clave original del dataset.
+
+    Returns:
+        str: El nombre formateado para su visualización.
+    """
+    return dataset_key.replace("processed_", "").replace("_dataset", "").upper()
+
+
+@st.cache_data(show_spinner=False)
+def load_and_compute_metrics(dataset_key: str) -> Optional[Dict[str, Any]]:
+    """Carga un dataset y calcula sus métricas de calidad, almacenando el resultado en caché.
+
+    Esta función previene que los archivos pesados se lean de disco repetidamente
+    y que los cálculos vectoriales se ejecuten en cada recarga de la página en Streamlit.
+
+    Args:
+        dataset_key (str): El identificador único del dataset a cargar.
+
+    Returns:
+        Optional[Dict[str, Any]]: Un diccionario con las métricas calculadas, o 
+        `None` si el dataset está vacío o no se pudo cargar.
+    """
+    try:
+        df_comp = load_df(dataset_key)
+        
+        if df_comp.empty:
+            return None
+
+        # Reutilizamos nuestras funciones modulares
+        pct_coords = calculate_valid_coords_pct(df_comp)
+        pct_dates = calculate_valid_dates_pct(df_comp)
+        pct_completed = calculate_completed_fields_pct(df_comp)
+        dataset_name_display = format_dataset_name(dataset_key)
+
+        return {
+            "Dataset": dataset_name_display,
+            "Cantidad de registros": len(df_comp),
+            "% Coordenadas Validas": round(pct_coords, 2),
+            "% Fechas Validas": round(pct_dates, 2),
+            "% Campos Completados (Promedio)": round(pct_completed, 2),
+        }
+        
+    except Exception as e:
+        print(f"Error interno procesando {dataset_key}: {e}")
+        return None
+
+
+def show_dataset_comparison(dataset_keys: list[str], roots: dict[str, str]) -> None:
+    """Orquesta la recolección de métricas y muestra la comparación en Streamlit.
+
+    Utiliza datos cacheados para garantizar tiempos de respuesta rápidos en la UI.
+
+    Args:
+        dataset_keys (List[str]): Lista original de claves de datasets procesados.
+        roots (Dict[str, str]): Diccionario de rutas físicas de los archivos.
+    """
+    not_empty = get_non_empty_datasets(dataset_keys, roots)
+
+    if len(not_empty) <= 1:
+        st.info("No hay suficientes datasets procesados para realizar una comparación. Se requiere más de uno.")
+        return
+
+    comparative_data = []
+
+    # Bucle extremadamente rápido gracias al caché
+    for dataset_key in not_empty:
+        metrics = load_and_compute_metrics(dataset_key)
+        if metrics:
+            comparative_data.append(metrics)
+        else:
+            st.warning(f"No se pudo procesar el dataset o está vacío: {dataset_key}")
+
+    if comparative_data:
+        df_comparative = pd.DataFrame(comparative_data)
+        st.dataframe(df_comparative, use_container_width=True, hide_index=True)
 
 # 6. Pagina de Ficha de datos
 
