@@ -60,3 +60,13 @@ SEPARATORS = {
     "processed_inature_dataset": ",",
     "processed_xeno-canto_dataset": ",",
 }
+
+
+MAIN_FIELDS = {
+    "raw_iadiza_dataset": ["gbifID", "organismQuantity", "sex","eventDate","countryCode","scientificName","kingdom"],
+    "raw_inature_dataset": ["id", "institutionCode", "eventDate","countryCode","taxonID","scientificName","kingdom"],
+    "raw_xeno-canto_dataset": ["id", "genus","kingdom","country","eventDate","sex","lifeStage"],
+    "processed_iadiza_dataset": ["gbifID", "organismQuantity", "sex","eventDate","countryCode","scientificName","kingdom"],
+    "processed_inature_dataset": ["id", "institutionCode", "eventDate","countryCode","taxonID","scientificName","kingdom"],
+    "processed_xeno-canto_dataset": ["id", "genus","kingdom","country","eventDate","sex","lifeStage"]
+}

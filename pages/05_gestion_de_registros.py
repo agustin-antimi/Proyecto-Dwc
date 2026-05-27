@@ -5,7 +5,8 @@ from record_manager import Record
 import functions as fn
 from ui import render_dataset_selector
 import config
-from config import ROOTS
+from config import ROOTS, MAIN_FIELDS
+
 
 # importamos el selector
 sys.path.append("src")
@@ -72,12 +73,12 @@ id_col = (
     if "id" in headers
     else "occurrenceID" if "occurrenceID" in headers else headers[0]
 )
-form_fields = [h for h in headers if h != id_col]
-# PENDIENTE --> Armar lista de campos principales
+form_fields = MAIN_FIELDS[selected_dataset]
+
 
 
 with st.form("Nuevo Registro", clear_on_submit=False):
-    st.write("Completá los campos para los atributos principales:")
+    st.write("### Completá los campos para los atributos principales:")
 
     input_data = {}
 
