@@ -1258,6 +1258,41 @@ def register_log(name, type, records, error=None):
 
 # 5. Exploracion de datasets
 
+def show_dataset_info(name_list: list, roots: dict) -> None:
+    """Muestra una tabla comparativa de los datasets indicados."""
+    rows = []
+
+    for name in name_list:
+        path = roots.get(name)
+
+        # Si el dataset no está configurado en las rutas, lo salteamos
+        if path is None:
+            continue
+
+        # Nos aseguramos de que la ruta sea un objeto Path para poder usar sus métodos    
+        if not isinstance(path, Path):
+            path = Path(path)
+
+        # Filtro para omitir archivos inexistentes o vacíos    
+        if not path.exists() or path.stat().st_size == 0:
+            continue
+
+        stat = path.stat()
+
+        # Agregamos la información
+        rows.append({
+            "Dataset":                   name,
+            "Nombre del archivo":        path.name,
+            "Tamaño (MB)":               round(stat.st_size / (1024 * 1024), 4),
+            "Última modificación":       datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+        })
+
+    if rows:
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+    else:
+        st.info("No se encontraron datasets con contenido.")
+
+
 def get_non_empty_datasets(dataset_keys: list[str], roots: dict[str, str]) -> list[str]:
     """Filtra y devuelve las claves de los datasets que tienen archivos no vacíos.
 

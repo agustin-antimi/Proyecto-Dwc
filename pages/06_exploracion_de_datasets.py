@@ -12,6 +12,9 @@ st.set_page_config(page_title="Gestion de Registros", layout="wide")
 
 selected_dataset = render_dataset_selector()
 
+# Ejercicio 5.a
+st.subheader("Información de los Datasets Disponibles (Ej 5.A):")
+fn.show_dataset_info(name_list, config.ROOTS)
 
 ### Tabla comparativa de todos los dataset
 # Primero recolectamos los nombres de los datasets
