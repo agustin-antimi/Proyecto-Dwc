@@ -12,6 +12,7 @@ import pandas as pd
 from pathlib import Path
 import streamlit as st
 from typing import Dict, Any, Optional, List
+import folium
 
 
 ### 1.  Lectura del dataset

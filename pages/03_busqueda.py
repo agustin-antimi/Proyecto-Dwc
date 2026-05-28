@@ -168,7 +168,7 @@ st.dataframe(df_filtrado, use_container_width=True)
 
 # Descarga de archivo
 
-csv = df.to_csv(index=False).encode(ENCODINGS[dataset_name])
+csv = df_filtrado.to_csv(index=False).encode(ENCODINGS[dataset_name])
 
 st.download_button(
     label="Descargar CSV filtrado",
@@ -203,4 +203,3 @@ else:
     m2.metric("Países",            paises_repr)
     m3.metric("Provincias",        provincias_repr)
     m4.metric("Observadores",      observadores_repr)
-
