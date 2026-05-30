@@ -616,7 +616,7 @@ def validate_record_before_insert(
         date_columns = ["eventDate"]
 
     if essential_fields is None:
-        essential_fields = ["scientificName", "kingdom", "class"]
+        essential_fields = ["scientificName", "kingdom"]
 
     if country_domain is None:
         country_domain = []

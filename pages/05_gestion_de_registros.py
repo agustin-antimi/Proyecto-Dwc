@@ -66,13 +66,17 @@ except Exception as e:
 #########################################################################################
 st.divider()
 
+# Obtenemos las columnas del dataset
 headers = dataset.read(fn.list_columns)
 
+# Obtenemos la columna de id:
 id_col = (
     "id"
     if "id" in headers
     else "occurrenceID" if "occurrenceID" in headers else headers[0]
 )
+
+# Recuperamos los campos que definimos como clasves para el dataset en análisis:
 form_fields = MAIN_FIELDS[selected_dataset]
 
 
@@ -84,14 +88,15 @@ with st.form("Nuevo Registro", clear_on_submit=False):
 
     # Renderizamos inputs para cada columna
     for field in form_fields:
+        # Se guarda en el diccionario previamente definido los campos y el valor que se carga
         input_data[field] = st.text_input(label=field)
 
     submitted = st.form_submit_button("Confirmar y Guardar")
 
     if submitted:
-        # Preparar el nuevo Record
+        # Se instancia el nuevo registro con los headers (columnas del dataset previamente recuperadas)
         nuevo_registro = Record(headers)
-        # add_values actualiza las columnas usando el diccionario de inputs
+        # add_values, método de record_manager, actualiza las columnas usando el diccionario de inputs
         nuevo_registro.add_values(input_data)
 
         # Validar los datos reutilizando funciones de la primera etapa
