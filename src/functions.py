@@ -648,9 +648,7 @@ def validate_record_before_insert(
         errors.append("Información taxonómica incompleta.")
 
     # 3E - countryCode
-    if country_domain and detect_innapropiate_values(
-        records, "countryCode", country_domain
-    ):
+    if detect_country_code(records):
         errors.append("El countryCode no es válido.")
 
     return errors
@@ -1249,12 +1247,12 @@ def register_log(name, type, records, error=None):
 
 # 1. Carga y selección de datasets
 
-# 2. Pagina de Busqueda 
+# 2. Pagina de Busqueda
 
 # 3. Pagina de Visualizacion
 
 
-# 4. Gestion de registros 
+# 4. Gestion de registros
 
 # 5. Exploracion de datasets
 
