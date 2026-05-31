@@ -1496,6 +1496,7 @@ def load_df(dataset:str) -> pd.DataFrame:
         print(f'Error: el archivo {file} esta vacio')
         return pd.DataFrame()
 
+
 def no_empty_file(path: Path) -> bool:
     """Verifica si el archivo esta vacio"""
     return path.exists() and path.stat().st_size > 0
