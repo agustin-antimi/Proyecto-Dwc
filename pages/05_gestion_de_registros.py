@@ -98,9 +98,10 @@ with st.form("Nuevo Registro", clear_on_submit=False):
         nuevo_registro = Record(headers)
         # add_values, método de record_manager, actualiza las columnas usando el diccionario de inputs
         nuevo_registro.add_values(input_data)
+        registro_listo = dataset.read(fn.create_record, nuevo_registro, headers[0])
 
         # Validar los datos reutilizando funciones de la primera etapa
-        errores = fn.validate_record_before_insert(nuevo_registro)
+        errores = fn.validate_record_before_insert(registro_listo)
 
         if errores:
             # Mostrar mensajes de error específicos
@@ -115,7 +116,7 @@ with st.form("Nuevo Registro", clear_on_submit=False):
                 fn.insert_record,
                 target_path=None,
                 id_column=id_col,
-                new_records_input=nuevo_registro,
+                new_records_input=registro_listo,
             )
 
             if success:
