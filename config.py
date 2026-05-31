@@ -70,3 +70,13 @@ MAIN_FIELDS = {
     "processed_inature_dataset": ["institutionCode", "eventDate","countryCode","taxonID","scientificName","kingdom","decimalLatitude","decimalLongitude","coordinateUncertaintyInMeters"],
     "processed_xeno-canto_dataset": ["genus","kingdom","country","eventDate","sex","lifeStage","longitudeDecimal","latitudeDecimal"]
 }
+
+
+DATASET_COORDINATES = {
+    "raw_iadiza_dataset": ["gbifID","decimalLatitude","decimalLongitude"],
+    "raw_inature_dataset": ["id","decimalLatitude","decimalLongitude"],
+    "raw_xeno-canto_dataset": ["id","longitudeDecimal","latitudeDecimal"],
+    "processed_iadiza_dataset": ["gbifID","decimalLatitude","decimalLongitude"],
+    "processed_inature_dataset": ["id","decimalLatitude","decimalLongitude"],
+    "processed_xeno-canto_dataset": ["id","longitudeDecimal","latitudeDecimal"]
+}

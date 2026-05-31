@@ -1,9 +1,11 @@
 import streamlit as st
 import pandas as pd
+import functions as fn
 import sys
 from src.functions import load_df
 from ui import render_dataset_selector
-from config import ENCODINGS
+from config import ENCODINGS, DATASET_COORDINATES
+
 
 st.set_page_config(page_title="Búsqueda de Datos", layout="wide")
 
@@ -177,16 +179,16 @@ st.download_button(
     mime="text/csv"
 )
 
-#Ejercicio 2e
+# Ejercicio 2e
 
 st.divider()
 st.subheader("Resumen estadístico del subconjunto filtrado")
 
 if len(df_filtrado) == 0:
     st.info("No hay registros para resumir.")
-    
+
 else:
-   
+
     col_nc    = mapeo_actual.get("nombre_cientifico")
     col_pais  = mapeo_actual.get("pais")
     col_prov  = mapeo_actual.get("provincia")
@@ -203,3 +205,58 @@ else:
     m2.metric("Países",            paises_repr)
     m3.metric("Provincias",        provincias_repr)
     m4.metric("Observadores",      observadores_repr)
+
+
+#######################
+
+st.divider()
+st.subheader("Preparación de Datos para el Mapa (Ej 6.B)")
+
+# 1. Como los nombres de los campos de latitud y longitud varían en los datasets, se recuperan de config los nombre de cada columna
+# Se asignan a una variable cada columna para luego poder renombrar en el df_filtrado correctamente y poder evaluar por igual en los datasets
+cols_coord = DATASET_COORDINATES[dataset_name]
+col_id = cols_coord[0]
+col_lat = cols_coord[1]
+col_lon = cols_coord[2]
+
+# 2. Estandarizamos los nombres temporalmente
+df_para_validar = df_filtrado.rename(
+    columns={col_lat: "decimalLatitude", col_lon: "decimalLongitude"}
+)
+
+# 3. Se pasa de dataframe al formato requerido por las funciones de validación desarrolladas (diccionario)
+df_csv_simulado = df_para_validar.fillna("").astype(str)   #Este arreglo es porque Pandas cuando interpreta un vacío pone NaN, que difiere de lo requerido en csv
+records_to_validate = df_csv_simulado.to_dict(orient="records")
+
+# 4. Se aplican las funciones de validacion
+invalid_lats = fn.latitude_validation(records_to_validate)
+invalid_lons = fn.longitude_validation(records_to_validate)
+
+# 5. Recolectamos los IDs inválidos
+ids_invalidos = set()
+
+for key, bad_records in invalid_lats.items():
+    for r in bad_records:
+        ids_invalidos.add(str(r[col_id]).strip())
+
+for key, bad_records in invalid_lons.items():
+    for r in bad_records:
+        ids_invalidos.add(str(r[col_id]).strip())
+
+# 6. Se guarda en df_map los registros que no estan incluidos en los registros que no cumplen alguna validacion
+df_map = df_para_validar[
+    ~df_para_validar[col_id].astype(str).str.strip().isin(ids_invalidos)
+].copy()
+
+# 7. Se informa el numero de registros excluidos
+excluidos = len(df_filtrado) - len(df_map)
+
+if excluidos > 0:
+    st.warning(
+        f"⚠️ Se excluyeron {excluidos} registros del mapa por poseer coordenadas inválidas o nulas."
+    )
+else:
+    st.success("✅ Todos los registros filtrados poseen coordenadas válidas.")
+
+# Mostramos el df resultante para verificar que esté listo
+st.dataframe(df_map.head(100), use_container_width=True)
