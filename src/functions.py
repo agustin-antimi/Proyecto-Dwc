@@ -1022,7 +1022,7 @@ def delete_record_by_id(
     else:
         register_log("delete_record_by_id", OperationType.DELETE.value, 1, error="None")
 
-    return True
+    return record_found
 
 
 def delete_record_for_atribute(
