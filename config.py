@@ -20,6 +20,7 @@ ROOTS = {
     / "processed_datasets"
     / "processed_xeno-canto_dataset.csv",
     "logs": BASE_DIR / "operations.log",
+    "xenocanto_multimedia": BASE_DIR / "multimedia" / "xenocanto_multimedia.txt",
 }
 
 # Nombres de columnas del archivo de logs
@@ -50,6 +51,7 @@ ENCODINGS = {
     "processed_iadiza_dataset": "utf-8",
     "processed_inature_dataset": "utf-8",
     "processed_xeno-canto_dataset": "utf-8",
+    "xenocanto_multimedia": "utf-8",
 }
 
 SEPARATORS = {
@@ -59,6 +61,7 @@ SEPARATORS = {
     "processed_iadiza_dataset": "\t",
     "processed_inature_dataset": ",",
     "processed_xeno-canto_dataset": ",",
+    "xenocanto_multimedia": ",",
 }
 
 
