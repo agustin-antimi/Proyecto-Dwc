@@ -6,14 +6,14 @@ class Record:
         columns (dict): Cada key representa una de las columnas del dataset,
         en el cual este inistanciada la clase.
 
-        length (int) : Retorna la cantidad de columnas.
+        Length (int): Retorna la cantidad de columnas.
 
     Metodos:
         __init__ : Constuctor de la clase. Setea todos los taributos en None
 
         add_values (dict) -> bool: Metodo para definir valores de los atributos
 
-        columns :  Retorna una lista de los nombre de las columnas del registro
+        columns :  Retorna una lista de los nombres de las columnas del registro
 
         values : Retorna una lista de los valores de las columnas del registro
 

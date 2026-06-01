@@ -1469,7 +1469,158 @@ def show_dataset_comparison(dataset_keys: list[str], roots: dict[str, str]) -> N
         df_comparative = pd.DataFrame(comparative_data)
         st.dataframe(df_comparative, use_container_width=True, hide_index=True)
 
+
 # 6. Pagina de Ficha de datos
+def create_popup(row: pd.Series) -> folium.Popup:
+    """
+    Genera un objeto Popup de Folium con formato HTML dinamico para un registro.
+
+    Esta funcion toma una fila de datos y construye una tabla HTML donde cada
+    par clave-valor se representa en una fila de la tabla. Aplica estilos CSS
+    en linea para asegurar la correcta visualizacion dentro del mapa y utiliza
+    un patron de colores alternados (cebra) para facilitar la lectura.
+
+    Args:
+        row (pd.Series): Serie de Pandas (o diccionario) que representa una 
+            fila individual del conjunto de datos.
+
+    Returns:
+        folium.Popup: Un objeto emergente de Folium configurado con el HTML
+        generado y un ancho maximo predefinido.
+    """
+    
+    # Convertimos los elementos de la fila en una lista de tuplas (clave, valor)
+    fields = list(row.items())
+
+    # Inicializamos la variable que contendra las filas de la tabla HTML
+    rows = ""
+    
+    # Iteramos sobre los campos usando enumerate para conocer el indice (i)
+    for i, (label, value) in enumerate(fields):
+        # Aplicamos un fondo gris claro a las filas impares (efecto cebra)
+        bg = "background: #f9f9f9;" if i % 2 == 1 else ""
+        
+        # Concatenamos la nueva fila a la estructura HTML de la tabla
+        rows += f"""
+        <tr style="{bg}">
+            <td style="
+                padding: 5px 14px 5px 14px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+                color: #6b7280;
+                white-space: nowrap;
+                vertical-align: top;
+                width: 38%;
+            ">{label}</td>
+            <td style="
+                padding: 5px 14px 5px 0;
+                font-size: 13px;
+                color: #111827;
+            ">{value}</td>
+        </tr>"""
+
+    # Ensamblamos el contenedor principal y la cabecera del popup
+    html = f"""
+        <div style="
+            font-family: 'Segoe UI', sans-serif;
+            width: 270px;
+            overflow: hidden;
+            border-radius: 8px;
+        ">
+            <div style="
+                border-bottom: 1px solid #e5e7eb;
+                padding: 10px 14px 9px;
+            ">
+                <p style="
+                    margin: 0;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: #1f2937;
+                    letter-spacing: 0.1px;
+                ">Registro de observacion</p>
+            </div>
+            <table style="width: 100%; border-collapse: collapse;">
+                {rows}
+            </table>
+        </div>
+    """
+
+    # Retornamos el objeto Popup de Folium, limitando el ancho para evitar desbordes
+    return folium.Popup(html, max_width=300)
+
+
+def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map) -> None:
+    """
+    Agrega marcadores interactivos a un mapa de Folium existente basandose en un DataFrame.
+
+    Esta funcion itera sobre las filas del DataFrame proporcionado, extrayendo
+    las coordenadas y los datos descriptivos para generar marcadores individuales.
+    Cada marcador incluye una ventana emergente (popup) personalizada y un 
+    texto informativo (tooltip). Modifica el objeto target_map en el lugar (in-place).
+
+    Args:
+        df (pd.DataFrame): DataFrame con los datos a mapear. Debe contener
+            las columnas 'lat', 'lon', 'especie' y 'nombre'.
+        target_map (folium.Map): El mapa base de Folium al cual se le agregaran 
+            los nuevos marcadores.
+    """
+    
+    # Iterar sobre las filas del DataFrame ignorando el indice de fila (_)
+    for _, row in df.iterrows():
+        
+        # Instanciar el marcador y agregarlo directamente al mapa objetivo
+        folium.Marker(
+            location=[row["lat"], row["lon"]],
+            # Llamada a la funcion externa crear_popup para generar el contenido HTML
+            popup=create_popup(row),
+            # Mostrar la especie y el nombre al pasar el cursor sobre el marcador
+            tooltip=f"{row['especie']} — {row['nombre']}",
+            # Configurar la estetica del icono usando la libreria FontAwesome ('fa')
+            icon=folium.Icon(color="darkblue", icon="circle", prefix="fa"),
+        ).add_to(target_map)
+
+
+def create_map(df: pd.DataFrame) -> folium.Map:
+    """
+    Crea un mapa interactivo centrado en las coordenadas promedio de un DataFrame.
+
+    Esta funcion inicializa un mapa de Folium y le agrega dos capas:
+    una capa base satelital de Esri y una capa superpuesta de etiquetas 
+    de alta visibilidad proporcionada por CartoDB. Finalmente, incorpora 
+    un control de capas para permitir al usuario alternar entre ellas.
+
+    Args:
+        df (pd.DataFrame): DataFrame de pandas que contiene los datos espaciales. 
+            Debe incluir obligatoriamente las columnas 'lat' (latitud) y 'lon' (longitud).
+
+    Returns:
+        folium.Map: Objeto de mapa de Folium configurado con las capas 
+        y el control interactivo correspondientes.
+    """
+    
+    # Calcular el centro del mapa basado en el promedio de latitud y longitud
+    m = folium.Map(location=(df["lat"].mean(), df["lon"].mean()), zoom_start=4)
+
+    # Configurar y agregar la capa satelital de Esri (mapa base)
+    folium.TileLayer(
+        tiles='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr='Esri',
+        name='Satelital'
+    ).add_to(m)
+
+    # Configurar y agregar la capa de etiquetas de alta visibilidad (CartoDB)
+    folium.TileLayer(
+        tiles='https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+        attr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        name='Etiquetas Visibles'
+    ).add_to(m)
+
+    # Habilitar el widget de control para que el usuario pueda activar o desactivar capas
+    folium.LayerControl().add_to(m)
+    
+    return m
+
 
 def load_df(dataset:str) -> pd.DataFrame:
     """
