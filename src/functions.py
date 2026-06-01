@@ -13,6 +13,7 @@ from pathlib import Path
 import streamlit as st
 from typing import Dict, Any, Optional, List
 import folium
+import requests
 
 
 ### 1.  Lectura del dataset
@@ -1498,3 +1499,106 @@ def load_df(dataset:str) -> pd.DataFrame:
 def no_empty_file(path: Path) -> bool:
     """Verifica si el archivo esta vacio"""
     return path.exists() and path.stat().st_size > 0
+
+@st.cache_data(show_spinner=False)
+def search_photos_inaturalist(observation_id: str) -> list[dict]:
+    """
+    Consulta la API de iNaturalist y retorna las fotos
+    de una observación dado su ID.
+    """
+    url = f"https://api.inaturalist.org/v1/observations/{observation_id}"
+    
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        
+        resultados = data.get("results", [])
+        if not resultados:
+            return []
+        
+        fotos = resultados[0].get("photos", [])
+        
+        return [
+            {
+                # La API devuelve URLs en tamaño "square", las pasamos a "medium"
+                "url": foto["url"].replace("square", "medium"),
+                "attribution": foto.get("attribution", ""),
+            }
+            for foto in fotos
+        ]
+    
+    except requests.exceptions.Timeout:
+        st.warning("La API de iNaturalist tardó demasiado en responder.")
+        return []
+    except Exception:
+        st.warning("No se pudieron cargar las fotos de iNaturalist.")
+        return []
+
+
+def get_multimedia_xenocanto(df_multimedia: pd.DataFrame, record_id: str) -> pd.DataFrame:
+    media = df_multimedia[df_multimedia["CoreId"].astype(str) == str(record_id)]
+    return media[media["type"] == "Sound"]
+
+
+def show_multimedia_xenocanto(df_media: pd.DataFrame) -> None:
+    """Muestra reproductores de audio para los sonidos de Xeno-Canto."""
+
+    if df_media.empty:
+        st.info("No hay archivos de sonido para esta ocurrencia.")
+        return
+
+    st.subheader(f"Sonidos ({len(df_media)})")
+    for _, fila in df_media.iterrows():
+        col1, col2 = st.columns([3, 1])
+
+        with col1:
+            st.audio(fila["accessURI"])
+
+        with col2:
+            if pd.notna(fila.get("description")):
+                st.caption(f"Descripcion: {fila['description']}")
+
+            if pd.notna(fila.get("creator")):
+                st.caption(f"Autor: {fila['creator']}")
+
+            if pd.notna(fila.get("license")):
+                st.caption(f"Licencia: {fila['license']}")
+
+
+def show_multimedia_inaturalist(record_id: str) -> None:
+    """Muestra las fotos de una observación de iNaturalist via API."""
+    
+    fotos = search_photos_inaturalist(record_id)
+    
+    if not fotos:
+        st.info("No hay fotos disponibles para esta observación.")
+        return
+
+    st.subheader(f"Fotos ({len(fotos)})")
+    cols = st.columns(min(len(fotos), 3))
+    
+    for i, foto in enumerate(fotos):
+        with cols[i % 3]:
+            st.image(foto["url"], use_container_width=True)
+            
+            if foto["attribution"]:
+                st.caption(foto["attribution"])
+
+
+def show_multimedia_info(dataset_key: str) -> None:
+    record_id = st.session_state.get("selected_record_id")
+
+    if not record_id:
+        st.info("Seleccioná un punto en el mapa para ver el contenido multimedia.")
+        return
+
+    # Evaluamos según el dataset activo
+    if "xeno" in dataset_key.lower() or "xc" in dataset_key.lower():
+
+        df_multimedia = load_df("xenocanto_multimedia") 
+        media = get_multimedia_xenocanto(df_multimedia, record_id)
+        show_multimedia_xenocanto(media)
+
+    else:
+        show_multimedia_inaturalist(record_id)
