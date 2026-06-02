@@ -285,11 +285,14 @@ def cordinates_validation(records: Any) -> list:
         lat_raw = record.get("decimalLatitude")
         lon_raw = record.get("decimalLongitude")
 
-        lat_exists = is_valid_coord(lat_raw)
-        lon_exists = is_valid_coord(lon_raw)
+        lat_str = str(lat_raw).strip().lower()
+        lon_str = str(lon_raw).strip().lower()
+
+        lat_missing = lat_str in ("", "nan", "none")
+        lon_missing = lon_str in ("", "nan", "none")
 
         # Si existe latitud pero no longitud (o viceversa), el par esta incompleto
-        if lat_exists != lon_exists:
+        if lat_missing or lon_missing:
             incomplete_records.append(record)
 
     return incomplete_records

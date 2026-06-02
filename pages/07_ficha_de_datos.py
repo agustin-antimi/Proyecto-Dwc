@@ -3,7 +3,6 @@ import config
 from ui import render_dataset_selector
 import sys
 import functions as fn
-import config
 
 sys.path.append("src")
 
@@ -11,7 +10,6 @@ dataset_name = render_dataset_selector()
 
 # Configuracion inicial de la pagina de Streamlit
 st.set_page_config(page_title="Estado del Sistema", layout="wide")
-render_dataset_selector()
 
 # Recuperamos el DataFrame del session_state, si existe. Si no, mostramos un mensaje indicando que no hay datos disponibles.
 df_map = st.session_state["df_map"]
