@@ -20,7 +20,6 @@ ROOTS = {
     / "processed_datasets"
     / "processed_xeno-canto_dataset.csv",
     "logs": BASE_DIR / "operations.log",
-    "xenocanto_multimedia": BASE_DIR / "multimedia" / "xenocanto_multimedia.txt",
 }
 
 # Nombres de columnas del archivo de logs
@@ -51,7 +50,6 @@ ENCODINGS = {
     "processed_iadiza_dataset": "utf-8",
     "processed_inature_dataset": "utf-8",
     "processed_xeno-canto_dataset": "utf-8",
-    "xenocanto_multimedia": "utf-8",
 }
 
 SEPARATORS = {
@@ -61,7 +59,6 @@ SEPARATORS = {
     "processed_iadiza_dataset": "\t",
     "processed_inature_dataset": ",",
     "processed_xeno-canto_dataset": ",",
-    "xenocanto_multimedia": ",",
 }
 
 
@@ -76,10 +73,10 @@ MAIN_FIELDS = {
 
 
 DATASET_COORDINATES = {
-    "raw_iadiza_dataset": ["gbifID","decimalLatitude","decimalLongitude"],
-    "raw_inature_dataset": ["id","decimalLatitude","decimalLongitude"],
-    "raw_xeno-canto_dataset": ["id","longitudeDecimal","latitudeDecimal"],
-    "processed_iadiza_dataset": ["gbifID","decimalLatitude","decimalLongitude"],
-    "processed_inature_dataset": ["id","decimalLatitude","decimalLongitude"],
-    "processed_xeno-canto_dataset": ["id","longitudeDecimal","latitudeDecimal"]
+    "raw_iadiza_dataset": ["gbifID", "decimalLatitude", "decimalLongitude"],
+    "raw_inature_dataset": ["id", "decimalLatitude", "decimalLongitude"],
+    "raw_xeno-canto_dataset": ["id", "latitudeDecimal", "longitudeDecimal"],
+    "processed_iadiza_dataset": ["gbifID", "decimalLatitude", "decimalLongitude"],
+    "processed_inature_dataset": ["id", "decimalLatitude", "decimalLongitude"],
+    "processed_xeno-canto_dataset": ["id", "latitudeDecimal", "longitudeDecimal"]
 }
