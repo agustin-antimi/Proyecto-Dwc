@@ -1550,7 +1550,7 @@ def create_popup(row: pd.Series) -> folium.Popup:
     return folium.Popup(html, max_width=300)
 
 
-def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map) -> None:
+def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map,column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal") -> None:
     """
     Agrega marcadores interactivos a un mapa de Folium existente basandose en un DataFrame.
 
@@ -1571,17 +1571,17 @@ def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map) -> None:
         
         # Instanciar el marcador y agregarlo directamente al mapa objetivo
         folium.Marker(
-            location=[row["lat"], row["lon"]],
+            location=[row[column_of_latitude], row[column_of_longitude]],
             # Llamada a la funcion externa crear_popup para generar el contenido HTML
             popup=create_popup(row),
             # Mostrar la especie y el nombre al pasar el cursor sobre el marcador
-            tooltip=f"{row['especie']} — {row['nombre']}",
+            tooltip=f"{row.get('especie', None)} — {row.get('nombre', None)}",
             # Configurar la estetica del icono usando la libreria FontAwesome ('fa')
             icon=folium.Icon(color="darkblue", icon="circle", prefix="fa"),
         ).add_to(target_map)
 
 
-def create_map(df: pd.DataFrame) -> folium.Map:
+def create_map(df: pd.DataFrame, column_of_longitude:str="decimalLongitude", column_of_latitude:str="decimalLatitude") -> folium.Map:
     """
     Crea un mapa interactivo centrado en las coordenadas promedio de un DataFrame.
 
@@ -1600,7 +1600,7 @@ def create_map(df: pd.DataFrame) -> folium.Map:
     """
     
     # Calcular el centro del mapa basado en el promedio de latitud y longitud
-    m = folium.Map(location=(df["lat"].mean(), df["lon"].mean()), zoom_start=4)
+    m = folium.Map(location=(df[column_of_longitude].mean(), df[column_of_latitude].mean()), zoom_start=4)
 
     # Configurar y agregar la capa satelital de Esri (mapa base)
     folium.TileLayer(

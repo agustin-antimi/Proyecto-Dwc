@@ -260,3 +260,8 @@ else:
 
 # Mostramos el df resultante para verificar que esté listo
 st.dataframe(df_map.head(100), use_container_width=True)
+
+# Guardamos el df_map en session_state para que este disponible en la pagina del mapa
+if not df_map.empty:
+    # Usamos axis=0 para eliminar filas y pasamos una lista simple a subset
+    st.session_state["df_map"] = df_map.dropna(axis=0, subset=['decimalLongitude', 'decimalLatitude']).copy()
