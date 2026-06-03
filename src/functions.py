@@ -14,6 +14,9 @@ import streamlit as st
 from typing import Dict, Any, Optional, List
 import folium
 import requests
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+import numpy as np
 
 
 ### 1.  Lectura del dataset
@@ -1484,25 +1487,25 @@ def create_popup(row: pd.Series) -> folium.Popup:
     un patron de colores alternados (cebra) para facilitar la lectura.
 
     Args:
-        row (pd.Series): Serie de Pandas (o diccionario) que representa una 
+        row (pd.Series): Serie de Pandas (o diccionario) que representa una
             fila individual del conjunto de datos.
 
     Returns:
         folium.Popup: Un objeto emergente de Folium configurado con el HTML
         generado y un ancho maximo predefinido.
     """
-    
+
     # Convertimos los elementos de la fila en una lista de tuplas (clave, valor)
     fields = list(row.items())
 
     # Inicializamos la variable que contendra las filas de la tabla HTML
     rows = ""
-    
+
     # Iteramos sobre los campos usando enumerate para conocer el indice (i)
     for i, (label, value) in enumerate(fields):
         # Aplicamos un fondo gris claro a las filas impares (efecto cebra)
         bg = "background: #f9f9f9;" if i % 2 == 1 else ""
-        
+
         # Concatenamos la nueva fila a la estructura HTML de la tabla
         rows += f"""
         <tr style="{bg}">
@@ -1553,34 +1556,44 @@ def create_popup(row: pd.Series) -> folium.Popup:
     return folium.Popup(html, max_width=300)
 
 
-def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map,column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal") -> None:
-    """
-    Agrega marcadores interactivos a un mapa de Folium existente basandose en un DataFrame.
+def create_color_mapping(series, cmap_name='tab20'):
+    """Genera un diccionario mapeando valores unicos a colores hex"""
+    unique_vals = series.dropna().unique()
+    cmap = plt.get_cmap(cmap_name)
+    colors = cmap(np.linspace(0, 1, len(unique_vals)))
 
-    Esta funcion itera sobre las filas del DataFrame proporcionado, extrayendo
-    las coordenadas y los datos descriptivos para generar marcadores individuales.
-    Cada marcador incluye una ventana emergente (popup) personalizada y un 
-    texto informativo (tooltip). Modifica el objeto target_map en el lugar (in-place).
+    return {val: mcolors.to_hex(color) for val, color in zip(unique_vals, colors)}
 
-    Args:
-        df (pd.DataFrame): DataFrame con los datos a mapear. Debe contener
-            las columnas 'lat', 'lon', 'especie' y 'nombre'.
-        target_map (folium.Map): El mapa base de Folium al cual se le agregaran 
-            los nuevos marcadores.
-    """
-    
-    # Iterar sobre las filas del DataFrame ignorando el indice de fila (_)
+
+def get_color(row, color_criterion, color_dict) -> str:
+    """Devuelve el color consultando el diccionario"""
+    if not color_criterion or not color_dict:
+        return '#7f7f7f' # Gris por defecto
+    valor = row.get(color_criterion)
+
+    return color_dict.get(valor, '#7f7f7f')
+
+
+def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal", color_criterion:str=None) -> None:
+    """Agrega marcadores interactivos circulares a un mapa de Folium"""
+    color_dict = None
+    if color_criterion and color_criterion in df.columns:
+        color_dict = create_color_mapping(df[color_criterion])
+
     for _, row in df.iterrows():
-        
-        # Instanciar el marcador y agregarlo directamente al mapa objetivo
-        folium.Marker(
+        hex_color = get_color(row, color_criterion, color_dict)
+
+        # Usamos CircleMarker para soportar el color hexadecimal
+        folium.CircleMarker(
             location=[row[column_of_latitude], row[column_of_longitude]],
-            # Llamada a la funcion externa crear_popup para generar el contenido HTML
-            popup=create_popup(row),
-            # Mostrar la especie y el nombre al pasar el cursor sobre el marcador
-            tooltip=f"{row.get('especie', None)} — {row.get('nombre', None)}",
-            # Configurar la estetica del icono usando la libreria FontAwesome ('fa')
-            icon=folium.Icon(color="darkblue", icon="circle", prefix="fa"),
+            radius=5,
+            popup=create_popup(row), # Asume que create_popup esta definida globalmente
+            tooltip=f"{row.get(column_of_longitude, None)} - {row.get(column_of_latitude, None)}",
+            color=hex_color,
+            fill=True,
+            fill_color=hex_color,
+            fill_opacity=1,
+            opacity=0.8,
         ).add_to(target_map)
 
 
@@ -1589,21 +1602,29 @@ def create_map(df: pd.DataFrame, column_of_longitude:str="decimalLongitude", col
     Crea un mapa interactivo centrado en las coordenadas promedio de un DataFrame.
 
     Esta funcion inicializa un mapa de Folium y le agrega dos capas:
-    una capa base satelital de Esri y una capa superpuesta de etiquetas 
-    de alta visibilidad proporcionada por CartoDB. Finalmente, incorpora 
+    una capa base satelital de Esri y una capa superpuesta de etiquetas
+    de alta visibilidad proporcionada por CartoDB. Finalmente, incorpora
     un control de capas para permitir al usuario alternar entre ellas.
 
     Args:
-        df (pd.DataFrame): DataFrame de pandas que contiene los datos espaciales. 
+        df (pd.DataFrame): DataFrame de pandas que contiene los datos espaciales.
             Debe incluir obligatoriamente las columnas 'lat' (latitud) y 'lon' (longitud).
 
     Returns:
-        folium.Map: Objeto de mapa de Folium configurado con las capas 
+        folium.Map: Objeto de mapa de Folium configurado con las capas
         y el control interactivo correspondientes.
     """
-    
+
     # Calcular el centro del mapa basado en el promedio de latitud y longitud
-    m = folium.Map(location=(df[column_of_longitude].mean(), df[column_of_latitude].mean()), zoom_start=4)
+    m = folium.Map(
+        location=(df[column_of_longitude].mean(), df[column_of_latitude].mean()),
+        zoom_start=4,
+        max_bounds=True,
+        min_lat=-90,
+        max_lat=90,
+        min_lon=-180,
+        max_lon=180
+        )
 
     # Configurar y agregar la capa satelital de Esri (mapa base)
     folium.TileLayer(
@@ -1621,9 +1642,8 @@ def create_map(df: pd.DataFrame, column_of_longitude:str="decimalLongitude", col
 
     # Habilitar el widget de control para que el usuario pueda activar o desactivar capas
     folium.LayerControl().add_to(m)
-    
-    return m
 
+    return m
 
 def load_df(dataset:str) -> pd.DataFrame:
     """
