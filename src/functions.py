@@ -285,11 +285,14 @@ def cordinates_validation(records: Any) -> list:
         lat_raw = record.get("decimalLatitude")
         lon_raw = record.get("decimalLongitude")
 
-        lat_exists = is_valid_coord(lat_raw)
-        lon_exists = is_valid_coord(lon_raw)
+        lat_str = str(lat_raw).strip().lower()
+        lon_str = str(lon_raw).strip().lower()
+
+        lat_missing = lat_str in ("", "nan", "none")
+        lon_missing = lon_str in ("", "nan", "none")
 
         # Si existe latitud pero no longitud (o viceversa), el par esta incompleto
-        if lat_exists != lon_exists:
+        if lat_missing or lon_missing:
             incomplete_records.append(record)
 
     return incomplete_records
@@ -1651,105 +1654,98 @@ def no_empty_file(path: Path) -> bool:
     """Verifica si el archivo esta vacio"""
     return path.exists() and path.stat().st_size > 0
 
-@st.cache_data(show_spinner=False)
-def search_photos_inaturalist(observation_id: str) -> list[dict]:
+
+def filter_multimedia_id(df: pd.DataFrame, id_col: str, record_id: str) -> pd.DataFrame:
     """
-    Consulta la API de iNaturalist y retorna las fotos
-    de una observación dado su ID.
+    Filtra un DataFrame de multimedia retornando unicamente las filas
+    cuyo id coincide con el registro seleccionado.
     """
-    url = f"https://api.inaturalist.org/v1/observations/{observation_id}"
-    
-    try:
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-        
-        resultados = data.get("results", [])
-        if not resultados:
-            return []
-        
-        fotos = resultados[0].get("photos", [])
-        
-        return [
-            {
-                # La API devuelve URLs en tamaño "square", las pasamos a "medium"
-                "url": foto["url"].replace("square", "medium"),
-                "attribution": foto.get("attribution", ""),
-            }
-            for foto in fotos
-        ]
-    
-    except requests.exceptions.Timeout:
-        st.warning("La API de iNaturalist tardó demasiado en responder.")
-        return []
-    except Exception:
-        st.warning("No se pudieron cargar las fotos de iNaturalist.")
-        return []
+    return df[df[id_col].astype(str) == str(record_id).strip()]
+
 
 
 def get_multimedia_xenocanto(df_multimedia: pd.DataFrame, record_id: str) -> pd.DataFrame:
-    media = df_multimedia[df_multimedia["CoreId"].astype(str) == str(record_id)]
+    """
+    Obtiene los archivos de sonido de Xeno-Canto para un registro dado.
+    Filtra por id y luego descarta espectrogramas y oscillogramas,
+    retornando unicamente las filas de tipo Sound.
+    """
+    # Cruce por id entre el dataset core y el multimedia
+    media = filter_multimedia_id(df_multimedia, "CoreId", record_id)
+    # Filtramos unicamente los sonidos, descartando StillImage (espectrogramas/oscillogramas)
     return media[media["type"] == "Sound"]
 
 
-def show_multimedia_xenocanto(df_media: pd.DataFrame) -> None:
-    """Muestra reproductores de audio para los sonidos de Xeno-Canto."""
+def get_multimedia_inaturalist(df_multimedia: pd.DataFrame, record_id: str) -> pd.DataFrame:
+    """
+    Obtiene las fotos de iNaturalist para un registro dado.
+    Filtra por id retornando unicamente las filas de tipo StillImage.
+    """
+    # Cruce por id entre el dataset core y el multimedia
+    media = filter_multimedia_id(df_multimedia, "id", record_id)
+    # Filtramos unicamente las imagenes
+    return media[media["type"] == "StillImage"]
 
+
+def show_multimedia_xenocanto(df_media: pd.DataFrame) -> None:
+    """
+    Muestra un reproductor de audio por cada sonido disponible
+    para la ocurrencia seleccionada de Xeno-Canto.
+    Recibe el DataFrame ya filtrado con los sonidos del registro.
+    """
     if df_media.empty:
         st.info("No hay archivos de sonido para esta ocurrencia.")
         return
 
     st.subheader(f"Sonidos ({len(df_media)})")
+    # Iteramos sobre cada sonido y renderizamos un reproductor
     for _, fila in df_media.iterrows():
-        col1, col2 = st.columns([3, 1])
-
-        with col1:
-            st.audio(fila["accessURI"])
-
-        with col2:
-            if pd.notna(fila.get("description")):
-                st.caption(f"Descripcion: {fila['description']}")
-
-            if pd.notna(fila.get("creator")):
-                st.caption(f"Autor: {fila['creator']}")
-
-            if pd.notna(fila.get("license")):
-                st.caption(f"Licencia: {fila['license']}")
+        st.audio(fila["accessURI"])
 
 
-def show_multimedia_inaturalist(record_id: str) -> None:
-    """Muestra las fotos de una observación de iNaturalist via API."""
-    
-    fotos = search_photos_inaturalist(record_id)
-    
-    if not fotos:
-        st.info("No hay fotos disponibles para esta observación.")
+def show_multimedia_inaturalist(df_media: pd.DataFrame) -> None:
+    """
+    Muestra cada foto disponible para la ocurrencia seleccionada de iNaturalist
+    en una grilla de hasta tres columnas.
+    Recibe el DataFrame ya filtrado con las fotos del registro.
+    """
+    if df_media.empty:
+        st.info("No hay fotos para esta ocurrencia.")
         return
 
-    st.subheader(f"Fotos ({len(fotos)})")
-    cols = st.columns(min(len(fotos), 3))
-    
-    for i, foto in enumerate(fotos):
+    st.subheader(f"Fotos ({len(df_media)})")
+    # Creamos hasta 3 columnas segun la cantidad de fotos disponibles
+    cols = st.columns(min(len(df_media), 3))
+    # Distribuimos las fotos entre las columnas con modulo
+    for i, (_, fila) in enumerate(df_media.iterrows()):
         with cols[i % 3]:
-            st.image(foto["url"], use_container_width=True)
-            
-            if foto["attribution"]:
-                st.caption(foto["attribution"])
+            st.image(fila["identifier"], use_container_width=True)
 
 
 def show_multimedia_info(dataset_key: str) -> None:
+    """
+    Lee el id del registro seleccionado en el mapa desde session_state,
+    carga el archivo multimedia correspondiente al dataset activo,
+    realiza el cruce por id y delega la visualizacion a la funcion especifica
+    de cada dataset.
+    Recibe la clave del dataset actualmente seleccionado.
+    """
+    # Obtenemos el id del registro clickeado en el mapa (escrito por 6B)
     record_id = st.session_state.get("selected_record_id")
 
     if not record_id:
         st.info("Seleccioná un punto en el mapa para ver el contenido multimedia.")
         return
 
-    # Evaluamos según el dataset activo
     if "xeno" in dataset_key.lower() or "xc" in dataset_key.lower():
-
-        df_multimedia = load_df("xenocanto_multimedia") 
+        # Cargamos el archivo multimedia de Xeno-Canto y filtramos por id
+        df_multimedia = load_df("xenocanto_multimedia")
         media = get_multimedia_xenocanto(df_multimedia, record_id)
         show_multimedia_xenocanto(media)
-
     else:
-        show_multimedia_inaturalist(record_id)
+        # Cargamos el archivo multimedia de iNaturalist y filtramos por id
+        df_multimedia = load_df("inaturalist_multimedia")
+        media = get_multimedia_inaturalist(df_multimedia, record_id)
+        show_multimedia_inaturalist(media)
+
+        
