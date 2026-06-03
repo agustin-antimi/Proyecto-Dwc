@@ -24,5 +24,6 @@ if df_map is not None and not df_map.empty:
     m = fn.create_map(df_map, config.DATASET_COORDINATES[dataset_name][1], config.DATASET_COORDINATES[dataset_name][2])
     # Agregamos los markers
     fn.add_markers_to_map(df_map, m)
+
 else:
     st.markdown("No hay datos")  
