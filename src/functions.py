@@ -1477,84 +1477,6 @@ def show_dataset_comparison(dataset_keys: list[str], roots: dict[str, str]) -> N
 
 
 # 6. Pagina de Ficha de datos
-def create_popup(row: pd.Series) -> folium.Popup:
-    """
-    Genera un objeto Popup de Folium con formato HTML dinamico para un registro.
-
-    Esta funcion toma una fila de datos y construye una tabla HTML donde cada
-    par clave-valor se representa en una fila de la tabla. Aplica estilos CSS
-    en linea para asegurar la correcta visualizacion dentro del mapa y utiliza
-    un patron de colores alternados (cebra) para facilitar la lectura.
-
-    Args:
-        row (pd.Series): Serie de Pandas (o diccionario) que representa una
-            fila individual del conjunto de datos.
-
-    Returns:
-        folium.Popup: Un objeto emergente de Folium configurado con el HTML
-        generado y un ancho maximo predefinido.
-    """
-
-    # Convertimos los elementos de la fila en una lista de tuplas (clave, valor)
-    fields = list(row.items())
-
-    # Inicializamos la variable que contendra las filas de la tabla HTML
-    rows = ""
-
-    # Iteramos sobre los campos usando enumerate para conocer el indice (i)
-    for i, (label, value) in enumerate(fields):
-        # Aplicamos un fondo gris claro a las filas impares (efecto cebra)
-        bg = "background: #f9f9f9;" if i % 2 == 1 else ""
-
-        # Concatenamos la nueva fila a la estructura HTML de la tabla
-        rows += f"""
-        <tr style="{bg}">
-            <td style="
-                padding: 5px 14px 5px 14px;
-                font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 0.6px;
-                color: #6b7280;
-                white-space: nowrap;
-                vertical-align: top;
-                width: 38%;
-            ">{label}</td>
-            <td style="
-                padding: 5px 14px 5px 0;
-                font-size: 13px;
-                color: #111827;
-            ">{value}</td>
-        </tr>"""
-
-    # Ensamblamos el contenedor principal y la cabecera del popup
-    html = f"""
-        <div style="
-            font-family: 'Segoe UI', sans-serif;
-            width: 270px;
-            overflow: hidden;
-            border-radius: 8px;
-        ">
-            <div style="
-                border-bottom: 1px solid #e5e7eb;
-                padding: 10px 14px 9px;
-            ">
-                <p style="
-                    margin: 0;
-                    font-size: 13px;
-                    font-weight: 600;
-                    color: #1f2937;
-                    letter-spacing: 0.1px;
-                ">Registro de observacion</p>
-            </div>
-            <table style="width: 100%; border-collapse: collapse;">
-                {rows}
-            </table>
-        </div>
-    """
-
-    # Retornamos el objeto Popup de Folium, limitando el ancho para evitar desbordes
-    return folium.Popup(html, max_width=300)
-
 
 def create_color_mapping(series, cmap_name='tab20'):
     """Genera un diccionario mapeando valores unicos a colores hex"""
@@ -1574,7 +1496,7 @@ def get_color(row, color_criterion, color_dict) -> str:
     return color_dict.get(valor, '#7f7f7f')
 
 
-def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal", color_criterion:str=None) -> None:
+def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal", color_criterion:str=None, id_column:str=None) -> None:
     """Agrega marcadores interactivos circulares a un mapa de Folium"""
     color_dict = None
     if color_criterion and color_criterion in df.columns:
@@ -1587,8 +1509,7 @@ def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longi
         folium.CircleMarker(
             location=[row[column_of_latitude], row[column_of_longitude]],
             radius=5,
-            popup=create_popup(row), # Asume que create_popup esta definida globalmente
-            tooltip=f"{row.get(column_of_longitude, None)} - {row.get(column_of_latitude, None)}",
+            tooltip=str(row.get(id_column)),
             color=hex_color,
             fill=True,
             fill_color=hex_color,

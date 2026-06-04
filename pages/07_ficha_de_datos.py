@@ -39,19 +39,17 @@ if df_map is not None and not df_map.empty:
 
         fn.add_markers_to_map(df_map, m, lat_col, lon_col, color_criterion)
 
-        selected_point = st_folium(m, returned_objects=["last_object_clicked"])
+        selected_point = st_folium(m, returned_objects=["last_object_clicked_tooltip"])
 
     # Todo lo que este dentro de 'with col_der' aparecera a la derecha
     with col_der:
         st.subheader("Informacion del punto")
         
-        if selected_point and selected_point.get("last_object_clicked"):
+        if selected_point and selected_point.get("last_object_clicked_tooltip"):
         # Obtenemos las coordenadas clickeadas
-            lat = selected_point["last_object_clicked"][config.DATASET_COORDINATES[dataset_name][1]]
-            lng = selected_point["last_object_clicked"][config.DATASET_COORDINATES[dataset_name][2]]
-            
-            # Filtramos la fila exacta en base a las coordenadas
-            fila = df_map[(df_map[lat_col] == lat) & (df_map[lon_col] == lng)]
+            # Filtramos el dataframe usando el indice exacto
+            # Convertimos el tooltip a entero (asumiendo que es el indice)
+            fila = df_map.loc[[int(selected_point)]]
             
             st.dataframe(fila, use_container_width=True)
         else:
