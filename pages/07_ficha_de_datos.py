@@ -24,12 +24,7 @@ df_map = pd.read_csv(
     sep=config.SEPARATORS["raw_inature_dataset"],
 )
 
-df_map = df_map[
-    [
-        config.DATASET_COORDINATES[dataset_name][1],
-        config.DATASET_COORDINATES[dataset_name][2],
-    ]
-].head(50)
+df_map = df_map.head(200)
 ####
 
 # Comprobamos que no sea None y que no este vacio
@@ -51,7 +46,7 @@ if df_map is not None and not df_map.empty:
     )
 
     # Mostramos el mapa en Streamlit
-    st_folium(m)
+    st_folium(m,returned_objects=[])
 
 else:
     st.markdown("No hay datos")

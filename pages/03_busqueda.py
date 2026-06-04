@@ -4,7 +4,7 @@ import functions as fn
 import sys
 from src.functions import load_df
 from ui import render_dataset_selector
-from config import ENCODINGS, DATASET_COORDINATES
+import config
 
 
 st.set_page_config(page_title="Búsqueda de Datos", layout="wide")
@@ -19,16 +19,9 @@ df = load_df(dataset_name)
 
 st.header(f"Buscador - Dataset: {dataset_name}")
 
-MAPEO = {
-    "raw_iadiza_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"}, 
-    "raw_inature_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"},
-    "raw_xeno-canto_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "country", "provincia": "locality", "fecha": "eventDate"},
-    "processed_iadiza_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"}, 
-    "processed_inature_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"},
-    "processed_xeno-canto_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "country", "provincia": "locality", "fecha": "eventDate"},
-}
 
-mapeo_actual = MAPEO[dataset_name]
+
+mapeo_actual = config.MAPEO[dataset_name]
 
 # Hacemos una copia del df original para ir aplicando los filtros encima (Intersección)
 df_filtrado = df.copy()
@@ -170,7 +163,7 @@ st.dataframe(df_filtrado, use_container_width=True)
 
 # Descarga de archivo
 
-csv = df_filtrado.to_csv(index=False).encode(ENCODINGS[dataset_name])
+csv = df_filtrado.to_csv(index=False).encode(config.ENCODINGS[dataset_name])
 
 st.download_button(
     label="Descargar CSV filtrado",
@@ -214,7 +207,7 @@ st.subheader("Preparación de Datos para el Mapa (Ej 6.B)")
 
 # 1. Como los nombres de los campos de latitud y longitud varían en los datasets, se recuperan de config los nombre de cada columna
 # Se asignan a una variable cada columna para luego poder renombrar en el df_filtrado correctamente y poder evaluar por igual en los datasets
-cols_coord = DATASET_COORDINATES[dataset_name]
+cols_coord = config.DATASET_COORDINATES[dataset_name]
 col_id = cols_coord[0]
 col_lat = cols_coord[1]
 col_lon = cols_coord[2]

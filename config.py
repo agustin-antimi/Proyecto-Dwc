@@ -80,3 +80,13 @@ DATASET_COORDINATES = {
     "processed_inature_dataset": ["id", "decimalLatitude", "decimalLongitude"],
     "processed_xeno-canto_dataset": ["id", "latitudeDecimal", "longitudeDecimal"]
 }
+
+
+MAPEO = {
+    "raw_iadiza_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"}, 
+    "raw_inature_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"},
+    "raw_xeno-canto_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "country", "provincia": "locality", "fecha": "eventDate"},
+    "processed_iadiza_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"}, 
+    "processed_inature_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "countryCode", "provincia": "stateProvince", "fecha": "eventDate"},
+    "processed_xeno-canto_dataset": {"nombre_cientifico": "scientificName", "observador": "recordedBy",  "pais": "country", "provincia": "locality", "fecha": "eventDate"},
+}
