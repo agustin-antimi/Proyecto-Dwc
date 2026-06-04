@@ -12,14 +12,12 @@ sys.path.append("src")
 
 dataset_name = render_dataset_selector()
 
-# Configuracion inicial de la pagina de Streamlit
-
-# Recuperamos el DataFrame del session_state, si existe. Si no, mostramos un mensaje indicando que no hay datos disponibles.
-df_map = st.session_state["df_map"]
-
-st.dataframe(df_map.head(100), use_container_width=True)
+# Recuperamos el DataFrame del session_state de forma segura para evitar KeyError
+df_map = st.session_state.get("df_map", None)
 
 if df_map is not None and not df_map.empty:
+    st.dataframe(df_map.head(100), use_container_width=True)
+    
     # Crea dos columnas: col_izq (65% del ancho) y col_der (35% del ancho)
     col_izq, col_der = st.columns([2, 1])
 
@@ -29,8 +27,8 @@ if df_map is not None and not df_map.empty:
 
         # Selector de la columna por la cual se van a colorear los puntos del mapa
         color_criterion = st.selectbox(
-                "Seleccione la columna por la cual quiere que se coloreen los puntos:", options=df_map.columns
-            )
+            "Seleccione la columna por la cual quiere que se coloreen los puntos:", options=df_map.columns
+        )
 
         lat_col = config.DATASET_COORDINATES[dataset_name][1]
         lon_col = config.DATASET_COORDINATES[dataset_name][2]
@@ -46,15 +44,14 @@ if df_map is not None and not df_map.empty:
         st.subheader("Informacion del punto")
         
         if selected_point and selected_point.get("last_object_clicked_tooltip"):
-        # Obtenemos las coordenadas clickeadas
             # Filtramos el dataframe usando el indice exacto
             # Convertimos el tooltip a entero (asumiendo que es el indice)
-            fila = df_map.loc[[int(selected_point)]]
+            tooltip_val = selected_point.get("last_object_clicked_tooltip")
+            fila = df_map.loc[[int(tooltip_val)]]
             
             st.dataframe(fila, use_container_width=True)
         else:
-             st.info("Haz click en el mapa")
-    # Comprobamos que no sea None y que no este vacio
+            st.info("Haz click en el mapa")
 
 else:
     st.markdown("No hay datos")
