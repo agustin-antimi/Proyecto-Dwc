@@ -1496,7 +1496,7 @@ def get_color(row, color_criterion, color_dict) -> str:
     return color_dict.get(valor, '#7f7f7f')
 
 
-def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longitude:str="longitudeDecimal", column_of_latitude:str="latitudeDecimal", color_criterion:str=None, id_column:str=None) -> None:
+def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map,  column_of_latitude:str="latitudeDecimal", column_of_longitude:str="longitudeDecimal", color_criterion:str=None, id_column:str=None) -> None:
     """Agrega marcadores interactivos circulares a un mapa de Folium"""
     color_dict = None
     if color_criterion and color_criterion in df.columns:
@@ -1518,7 +1518,7 @@ def add_markers_to_map(df: pd.DataFrame, target_map: folium.Map, column_of_longi
         ).add_to(target_map)
 
 
-def create_map(df: pd.DataFrame, column_of_longitude:str="decimalLongitude", column_of_latitude:str="decimalLatitude") -> folium.Map:
+def create_map(df: pd.DataFrame, column_of_latitude:str="decimalLatitude",column_of_longitude:str="decimalLongitude") -> folium.Map:
     """
     Crea un mapa interactivo centrado en las coordenadas promedio de un DataFrame.
 
