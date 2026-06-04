@@ -1604,7 +1604,6 @@ def filter_multimedia_id(df: pd.DataFrame, id_col: str, record_id: str) -> pd.Da
     return df[df[id_col].astype(str) == str(record_id).strip()]
 
 
-
 def get_multimedia_xenocanto(df_multimedia: pd.DataFrame, record_id: str) -> pd.DataFrame:
     """
     Obtiene los archivos de sonido de Xeno-Canto para un registro dado.
@@ -1663,30 +1662,28 @@ def show_multimedia_inaturalist(df_media: pd.DataFrame) -> None:
             st.image(fila["identifier"], use_container_width=True)
 
 
-def show_multimedia_info(dataset_key: str) -> None:
+def show_multimedia_info(record_id, dataset_name: str) -> None:
     """
-    Lee el id del registro seleccionado en el mapa desde session_state,
+    Lee el id del registro seleccionado en el mapa,
     carga el archivo multimedia correspondiente al dataset activo,
-    realiza el cruce por id y delega la visualizacion a la funcion especifica
-    de cada dataset.
-    Recibe la clave del dataset actualmente seleccionado.
+    realiza el cruce por id y delega la visualizacion a la funcion especifica.
     """
-    # Obtenemos el id del registro clickeado en el mapa (escrito por 6B)
-    record_id = st.session_state.get("selected_record_id")
-
     if not record_id:
         st.info("Seleccioná un punto en el mapa para ver el contenido multimedia.")
         return
 
-    if "xeno" in dataset_key.lower() or "xc" in dataset_key.lower():
-        # Cargamos el archivo multimedia de Xeno-Canto y filtramos por id
+    # Usamos dataset_name para saber qué archivo cargar
+    if dataset_name == "raw_xeno-canto_dataset" or dataset_name == "processed_xeno-canto_dataset":
         df_multimedia = load_df("xenocanto_multimedia")
+        # Usamos record_id para buscar el registro exacto
         media = get_multimedia_xenocanto(df_multimedia, record_id)
         show_multimedia_xenocanto(media)
-    else:
-        # Cargamos el archivo multimedia de iNaturalist y filtramos por id
+
+    elif dataset_name == "raw_inature_dataset" or dataset_name == "processed_inature_dataset":
         df_multimedia = load_df("inaturalist_multimedia")
         media = get_multimedia_inaturalist(df_multimedia, record_id)
         show_multimedia_inaturalist(media)
 
-        
+    else:
+        # Por si el usuario elige IADIZA, que entiendo no tiene multimedia separada
+        st.info("El dataset seleccionado no posee registros multimedia asociados.")
