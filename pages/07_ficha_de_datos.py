@@ -32,31 +32,28 @@ if df_map is not None and not df_map.empty:
                 "Seleccione la columna por la cual quiere que se coloreen los puntos:", options=df_map.columns
             )
 
-        # Creamos el mapa
-        m = fn.create_map(
-            df_map,
-            config.DATASET_COORDINATES[dataset_name][1],
-            config.DATASET_COORDINATES[dataset_name][2],
-        )
+        lat_col = config.DATASET_COORDINATES[dataset_name][1]
+        lon_col = config.DATASET_COORDINATES[dataset_name][2]
 
-        # Agregamos los markers
-        fn.add_markers_to_map(
-            df_map,
-            m,
-            config.DATASET_COORDINATES[dataset_name][1],
-            config.DATASET_COORDINATES[dataset_name][2],
-            color_criterion
-        )
+        m = fn.create_map(df_map, lat_col, lon_col)
 
-        # Mostramos el mapa en Streamlit, y nos lo guardamnos en la variable 'mapa_datos' para poder recuperar el punto clickeado
-        selected_point = st_folium(m,returned_objects=["last_object_clicked"])
+        fn.add_markers_to_map(df_map, m, lat_col, lon_col, color_criterion)
+
+        selected_point = st_folium(m, returned_objects=["last_object_clicked"])
 
     # Todo lo que este dentro de 'with col_der' aparecera a la derecha
     with col_der:
         st.subheader("Informacion del punto")
         
         if selected_point and selected_point.get("last_object_clicked"):
-             st.dataframe(selected_point["last_object_clicked"], use_container_width=True)
+        # Obtenemos las coordenadas clickeadas
+            lat = selected_point["last_object_clicked"][config.DATASET_COORDINATES[dataset_name][1]]
+            lng = selected_point["last_object_clicked"][config.DATASET_COORDINATES[dataset_name][2]]
+            
+            # Filtramos la fila exacta en base a las coordenadas
+            fila = df_map[(df_map[lat_col] == lat) & (df_map[lon_col] == lng)]
+            
+            st.dataframe(fila, use_container_width=True)
         else:
              st.info("Haz click en el mapa")
     # Comprobamos que no sea None y que no este vacio
