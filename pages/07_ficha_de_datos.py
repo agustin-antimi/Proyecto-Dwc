@@ -35,7 +35,7 @@ if df_map is not None and not df_map.empty:
 
         m = fn.create_map(df_map, lat_col, lon_col)
 
-        fn.add_markers_to_map(df_map, m, lat_col, lon_col, color_criterion)
+        fn.add_markers_to_map(df_map, m, lat_col, lon_col, color_criterion,config.DATASET_COORDINATES[dataset_name][0])
 
         selected_point = st_folium(m, returned_objects=["last_object_clicked_tooltip"])
 
@@ -44,14 +44,20 @@ if df_map is not None and not df_map.empty:
         st.subheader("Informacion del punto")
         
         if selected_point and selected_point.get("last_object_clicked_tooltip"):
-            # Filtramos el dataframe usando el indice exacto
-            # Convertimos el tooltip a entero (asumiendo que es el indice)
             tooltip_val = selected_point.get("last_object_clicked_tooltip")
-            fila = df_map.loc[[int(tooltip_val)]]
             
-            st.dataframe(fila, use_container_width=True)
+            # 1. Recuperamos el nombre real de la columna ID para este dataset
+            id_col_name = config.DATASET_COORDINATES[dataset_name][0]
+            
+            # 2. Filtramos la columna ID comparando texto contra texto de forma segura
+            fila = df_map[df_map[id_col_name].astype(str).str.strip() == str(tooltip_val).strip()]
+            
+            if not fila.empty:
+                st.dataframe(fila.T, use_container_width=True)
+            else:
+                st.warning(f"No se encontró el registro con ID {tooltip_val} en la tabla actual.")
         else:
-            st.info("Haz click en el mapa")
+            st.info("Haz click en un punto del mapa para ver su ficha de datos.")
 
 else:
     st.markdown("No hay datos")
