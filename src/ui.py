@@ -4,8 +4,8 @@ import functions as fn
 from dataset_manager import DatasetManager
 from config import ROOTS
 
-# Filtramos para que no se pueda seleccionar logs
-options = [k for k in ROOTS.keys() if k != "logs"]
+# Filtramos para que solo se puedan seleccionar los datasetes
+options = [k for k in ROOTS.keys() if k.startswith("raw") or k.startswith("processed")]
 
 def show_info(dataset_selected: DatasetManager, selected: str) -> None:
     """Esta funcion renderiza informacion del dataset seleccionado"""
