@@ -20,7 +20,8 @@ for name in config.ROOTS.keys():
 st.subheader("Información de los Datasets Disponibles (Ej 5.A):")
 fn.show_dataset_info(name_list, config.ROOTS)
 st.divider()
-
+ 
+st.subheader("Seleccion de dataset")
 opciones = name_list
 seleccion = st.radio(label='Seleccione un Dataset',options=opciones)
 

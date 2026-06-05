@@ -85,7 +85,7 @@ with tab_insertar_registro:
     show_form = False
 
     if selected_dataset.startswith("raw"):
-        st.markdown("Un nuevo registro no puede ser insertado en un raw. Por favor clickear transcribir datos para generar el processed.")
+        st.warning("Un nuevo registro no puede ser insertado en un raw. Por favor clickear transcribir los datos al dataset procesado, o seleccionar en el sidebar un dataset procesado.")
         
         if st.button("Transcribir datos"):
             success = fn.transcript_dataset(selected_dataset, ROOTS)

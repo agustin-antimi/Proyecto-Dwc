@@ -39,8 +39,10 @@ with st.expander("Instrucciones de uso"):
     
     * **Inicio (**: Seccion actual con informacion general y conceptos basicos.
     * **Estado del sistema**: Aqui podras ver las metricas actuales y el estado de la base de datos.
-    * **Busqueda**: Herramienta para filtrar y localizar registros especificos (en desarrollo).
-    * **Visualizacion**: Graficos y mapas interactivos basados en los datos (en desarrollo).
+    * **Busqueda**: Herramienta para filtrar y localizar registros especificos.
+    * **Visualizacion**: Graficos y mapas interactivos basados en los datos.
+    * **Gestion de registros**: Funcionalidades para insertar, modificar o eliminar registros.
+    * **Exploracion de Datasets**: Analisis detallado de cada datasets disponibles.
     """
     )
     st.info(

@@ -8,9 +8,7 @@ from streamlit_folium import st_folium
 
 st.set_page_config(page_title="Ficha de Datos", layout="wide")
 sys.path.append("src")
-
 st.header("Ficha de Datos")
-
 dataset_name = render_dataset_selector()
 
 # Recuperamos el DataFrame del session_state de forma segura para evitar KeyError

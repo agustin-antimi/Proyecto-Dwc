@@ -169,7 +169,7 @@ if not df_map.empty:
     st.session_state["df_map"] = df_map.dropna(axis=0, subset=['decimalLongitude', 'decimalLatitude']).copy()
 
 # Opcion 1: Usando la ruta directa del archivo
-if st.button("Ir a pagina de ficha de datos"):
+if st.button("Ir a ficha de datos"):
     # Se crea el objeto de la pagina con la ruta relativa estandar
     ficha_page = st.Page("pages/07_ficha_de_datos.py")
 
