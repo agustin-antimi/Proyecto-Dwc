@@ -6,9 +6,10 @@ import functions as fn
 import pandas as pd
 from streamlit_folium import st_folium
 
-st.set_page_config(page_title="Estado del Sistema", layout="wide")
-
+st.set_page_config(page_title="Ficha de Datos", layout="wide")
 sys.path.append("src")
+
+st.header("Ficha de Datos")
 
 dataset_name = render_dataset_selector()
 
@@ -16,8 +17,6 @@ dataset_name = render_dataset_selector()
 df_map = st.session_state.get("df_map", None)
 
 if df_map is not None and not df_map.empty:
-    st.dataframe(df_map.head(100), use_container_width=True)
-
     # Crea dos columnas: col_izq (65% del ancho) y col_der (35% del ancho)
     col_izq, col_der = st.columns([2, 1])
 
