@@ -22,6 +22,13 @@ ROOTS = {
     "logs": BASE_DIR / "operations.log",
     "inaturalist_multimedia": BASE_DIR / "multimedia" / "media.csv",
     "xenocanto_multimedia": BASE_DIR / "multimedia" / "Multimedia.txt",
+    "page01_inicio": BASE_DIR / "pages" / "01_inicio.py",
+    "page02_estado_del_sistema": BASE_DIR / "pages" / "02_estado_del_sistema.py",
+    "page03_busqueda": BASE_DIR / "pages" / "03_busqueda.py",
+    "page04_visualizacion": BASE_DIR / "pages" / "04_visualizacion.py",
+    "page05_gestion_de_registros": BASE_DIR / "pages" / "05_gestion_de_registros.py",   
+    "page_06_exploracion_de_datasests": BASE_DIR / "pages" / "06_exploracion_de_datasets.py",
+    "page07_ficha_de_datos": BASE_DIR / "pages" / "07_ficha_de_datos.py",
 }
 
 # Nombres de columnas del archivo de logs
