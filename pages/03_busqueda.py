@@ -6,20 +6,14 @@ from src.functions import load_df
 from ui import render_dataset_selector
 import config
 
-
 st.set_page_config(page_title="Búsqueda de Datos", layout="wide")
-
-sys.path.append("src")
-
-st.title("Ya Disponible :)")    
-
+if "src" not in sys.path:
+    sys.path.append("src")
 dataset_name = render_dataset_selector()
 
 df = load_df(dataset_name)
 
 st.header(f"Buscador - Dataset: {dataset_name}")
-
-
 
 mapeo_actual = config.MAPEO[dataset_name]
 
@@ -27,10 +21,7 @@ mapeo_actual = config.MAPEO[dataset_name]
 df_filtrado = df.copy()
 
 st.divider()
-
-# ==========================================
-# EJERCICIO 2.A: BÚSQUEDA LIBRE
-# ==========================================
+# BÚSQUEDA LIBRE
 st.subheader("Búsqueda General (Ej 2.A)")
 col1, col2 = st.columns(2)
 
@@ -55,10 +46,7 @@ if texto_busqueda:
 
 st.divider()
 
-
-# ==========================================
-# EJERCICIO 2.B: FILTROS ESPECÍFICOS
-# ==========================================
+# FILTROS ESPECÍFICOS
 st.subheader("Filtros Específicos (Ej 2.B)")
 
 # Usamos columnas para que la interfaz quede prolija
@@ -90,21 +78,14 @@ with f_col3:
 
 st.divider()
 
-# ==========================================
 # RESULTADOS
-# ==========================================
 st.subheader(f"Resultados de la búsqueda ({len(df_filtrado)} registros)")
 
-# Mostramos el dataframe resultante.
-# Si el usuario no aplicó ningún filtro, verá el original.
-# Si aplicó varios, verá la intersección de todos.
+
 st.dataframe(df_filtrado, use_container_width=True)
 
-
 # Descarga de archivo
-
 csv = df_filtrado.to_csv(index=False).encode(config.ENCODINGS[dataset_name])
-
 st.download_button(
     label="Descargar CSV filtrado",
     data=csv,
@@ -113,15 +94,15 @@ st.download_button(
 )
 
 # Ejercicio 2e
-
 st.divider()
 st.subheader("Resumen estadístico del subconjunto filtrado")
 
-# 1. Calculamos las métricas llamando a la lógica externa
+# Calculamos las métricas llamando a la lógica externa
 metricas = fn.calculate_statistical_summary(df_filtrado, mapeo_actual)
 
 if not metricas:
     st.info("No hay registros para resumir.")
+
 else:
     # Creamos las 4 columnas visuales en Streamlit
     m1, m2, m3, m4 = st.columns(4)
@@ -129,7 +110,6 @@ else:
     m2.metric("Países", metricas["paises"])
     m3.metric("Provincias", metricas["provincias"])
     m4.metric("Observadores", metricas["observadores"])
-#######################
 
 st.divider()
 st.subheader("Preparación de Datos para el Mapa (Ej 6.B)")
@@ -141,20 +121,20 @@ col_id = cols_coord[0]
 col_lat = cols_coord[1]
 col_lon = cols_coord[2]
 
-# 2. Estandarizamos los nombres temporalmente
+#Estandarizamos los nombres temporalmente
 df_para_validar = df_filtrado.rename(
     columns={col_lat: "decimalLatitude", col_lon: "decimalLongitude"}
 )
 
-# 3. Se pasa de dataframe al formato requerido por las funciones de validación desarrolladas (diccionario)
+# Se pasa de dataframe al formato requerido por las funciones de validación desarrolladas (diccionario)
 df_csv_simulado = df_para_validar.fillna("").astype(str)   #Este arreglo es porque Pandas cuando interpreta un vacío pone NaN, que difiere de lo requerido en csv
 records_to_validate = df_csv_simulado.to_dict(orient="records")
 
-# 4. Se aplican las funciones de validacion
+# Se aplican las funciones de validacion
 invalid_lats = fn.latitude_validation(records_to_validate)
 invalid_lons = fn.longitude_validation(records_to_validate)
 
-# 5. Recolectamos los IDs inválidos
+# Recolectamos los IDs inválidos
 ids_invalidos = set()
 
 for key, bad_records in invalid_lats.items():
@@ -165,12 +145,12 @@ for key, bad_records in invalid_lons.items():
     for r in bad_records:
         ids_invalidos.add(str(r[col_id]).strip())
 
-# 6. Se guarda en df_map los registros que no estan incluidos en los registros que no cumplen alguna validacion
+# Se guarda en df_map los registros que no estan incluidos en los registros que no cumplen alguna validacion
 df_map = df_para_validar[
     ~df_para_validar[col_id].astype(str).str.strip().isin(ids_invalidos)
 ].copy()
 
-# 7. Se informa el numero de registros excluidos
+# Se informa el numero de registros excluidos
 excluidos = len(df_filtrado) - len(df_map)
 
 if excluidos > 0:

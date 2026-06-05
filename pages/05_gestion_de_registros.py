@@ -6,15 +6,12 @@ import functions as fn
 from ui import render_dataset_selector
 import config
 from config import ROOTS, MAIN_FIELDS
-import pandas as pd
-
-
-# importamos el selector
-sys.path.append("src")
 
 st.set_page_config(page_title="Gestion de Registros", layout="wide")
-
+if "src" not in sys.path:
+    sys.path.append("src")
 selected_dataset = render_dataset_selector()
+st.title(f"Gestion de Registros - {selected_dataset}")
 
 # Creamos una instancia del dataset para poder utilizarlo
 dataset = dm(
@@ -23,16 +20,12 @@ dataset = dm(
     config.SEPARATORS[selected_dataset],
 )
 
-st.title(f"Gestion de Registros - {selected_dataset}")
-
 # Creacion del as pestañas a utilizar:
 tab_insertar_registro, tab_eliminacion_de_registros = st.tabs (["Insertar Registro","Eliminación de Registros"])
-
 with tab_insertar_registro:
 
     # Busqueda de registro por id
     st.subheader("Busqueda de registro por id:")
-
     try:
         # Cargamos el dataframe utilizando la función ya existente que usa pandas
         df = fn.load_df(selected_dataset)
@@ -70,12 +63,10 @@ with tab_insertar_registro:
     except Exception as e:
         st.error(f"Error al procesar el dataset: {e}")
 
-    #########################################################################################
     st.divider()
 
     # Obtenemos las columnas del dataset
     headers = dataset.read(fn.list_columns)
-
     # Obtenemos la columna de id:
     id_col = (
         "id"
@@ -86,8 +77,7 @@ with tab_insertar_registro:
     # Recuperamos los campos que definimos como clasves para el dataset en análisis:
     form_fields = MAIN_FIELDS[selected_dataset]
 
-    st.subheader("Insertar nuevo registro")
-    
+    st.subheader("Insertar nuevo registro")    
     # Inicializar la variable en el estado de la sesion
     if "datos_transcritos" not in st.session_state:
         st.session_state.datos_transcritos = False
@@ -142,9 +132,9 @@ with tab_insertar_registro:
                     )
 
                     if success:
-                        st.success(f"✅ Registro insertado exitosamente en {selected_dataset}!")
+                        st.success(f"Registro insertado exitosamente en {selected_dataset}!")
                     else:
-                        st.error("❌ Ocurrio un error interno al intentar guardar el registro.")
+                        st.error("Ocurrio un error interno al intentar guardar el registro.")
 
 
 with tab_eliminacion_de_registros:
@@ -203,17 +193,7 @@ with tab_eliminacion_de_registros:
             )
 
             if val_attrs:
-                # Armamos el set separando por comas y limpiando espacios
-                set_valores = {v.strip() for v in val_attrs.split(",")}
-                # Filtramos el DF con .isin()
-                records_to_delete = df[
-                    df[col_attr].astype(str).str.strip().isin(set_valores)
-                ]
-                args_borrado = {
-                    "function": fn.delete_record_for_atribute,
-                    "column": col_attr,
-                    "atributes_to_delete": set_valores,
-                }
+                records_to_delete, args_borrado = fn.get_records_to_delete_by_attributes(df, col_attr, val_attrs)
 
         elif modalidad == "Por condición matemática/lógica":
             st.markdown("### Eliminar por Condición")
@@ -225,61 +205,24 @@ with tab_eliminacion_de_registros:
             )
             val_cond = st.text_input("Valor de referencia:")
 
-            if val_cond:
-                try:
-                    # Arma la previsualizacion de valores a borrar si se selecciona eliminacion por comparacion de texto
-                    if operador in ["==", "!="]:
-                        if operador == "==":
-                            records_to_delete = df[
-                                df[col_cond].astype(str).str.strip()
-                                == str(val_cond).strip()
-                            ]
-                        else:
-                            records_to_delete = df[
-                                df[col_cond].astype(str).str.strip()
-                                != str(val_cond).strip()
-                            ]
-                    else:
-                        # Arma la previsualizacion de valores a borrar si se selecciona eliminacion por comparacion con condiciones matematicas
-                        s_num = pd.to_numeric(df[col_cond], errors="coerce")
-                        val_num = float(val_cond)
-                        if operador == ">":
-                            records_to_delete = df[s_num > val_num]
-                        elif operador == ">=":
-                            records_to_delete = df[s_num >= val_num]
-                        elif operador == "<":
-                            records_to_delete = df[s_num < val_num]
-                        elif operador == "<=":
-                            records_to_delete = df[s_num <= val_num]
-
-                    args_borrado = {
-                        "function": fn.delete_record_by_condition,
-                        "column": col_cond,
-                        "condition": operador,
-                        "value": val_cond,
-                    }
-
-                except ValueError:
-                    st.warning(
-                        "⚠️ Para usar operadores matemáticos, el valor ingresado debe ser un número válido."
+            if val_cond:       
+                records_to_delete, args_borrado = fn.get_records_to_delete(
+                    df,col_cond, operador, val_cond
                     )
-                    records_to_delete = None
 
         # 3. Vista previa y ejecución tras confirmar
         if records_to_delete is not None:
             cantidad = len(records_to_delete)
 
             if cantidad > 0:
-                st.error(f"⚠️ Atención: Se eliminarán **{cantidad}** registro(s).")
+                st.error(f"Atención: Se eliminarán **{cantidad}** registro(s).")
                 st.write("**Vista previa de los registros afectados:**")
                 st.dataframe(records_to_delete, use_container_width=True)
-
                 st.markdown("---")
 
                 confirmacion = st.checkbox(
                     "Confirmo explícitamente que revisé la vista previa y deseo eliminar estos registros."
                 )
-
                 if confirmacion:
                     if st.button(
                         "Confirmar y Eliminar Definitivamente", type="primary"
@@ -294,11 +237,11 @@ with tab_eliminacion_de_registros:
 
                         if success:
                             st.success(
-                                "✅ Los registros fueron eliminados del dataset original exitosamente."
+                                "Los registros fueron eliminados del dataset original exitosamente."
                             )
                         else:
                             st.error(
-                                "❌ Ocurrió un error interno al intentar modificar el archivo."
+                                "Ocurrió un error interno al intentar modificar el archivo."
                             )
             else:
                 st.info(

@@ -1411,7 +1411,55 @@ def get_completeness_dataframe(null_percentage: dict) -> pd.DataFrame:
     return df_completitud.set_index("Columna")
 
 # 4. Gestion de registros
-def get_records_to_delete(df, cond_col, operator, cond_val, fn):
+import pandas as pd
+
+def get_records_to_delete_by_attributes(df, col_attr, val_attrs):
+    """
+    Filtra un DataFrame buscando coincidencias multiples en una columna especifica
+    y prepara los argumentos necesarios para la eliminacion de esos registros.
+
+    Args:
+        df (pandas.DataFrame): El DataFrame original que contiene los datos.
+        col_attr (str): El nombre de la columna en la que se buscaran los atributos.
+        val_attrs (str): Cadena de texto con los valores a buscar, separados por comas.
+        fn (module o object): Objeto que contiene el metodo 'delete_record_for_atribute'.
+
+    Returns:
+        tuple: Una tupla que contiene:
+            - pandas.DataFrame o None: Registros filtrados que coinciden con los atributos.
+            - dict o None: Argumentos preparados para ejecutar la funcion de borrado.
+    """
+    records_to_delete = None
+    args_borrado = None
+    
+    # Validamos que existan los parametros minimos para operar
+    if val_attrs and col_attr:
+        try:
+            # Armamos el set separando por comas y limpiando espacios residuales
+            # Usamos comprension de sets para iterar y limpiar en un solo paso
+            set_valores = {v.strip() for v in str(val_attrs).split(",")}
+            
+            # Filtramos el DF con .isin()
+            # Convertimos la columna a string y limpiamos espacios para un match exacto
+            records_to_delete = df[
+                df[col_attr].astype(str).str.strip().isin(set_valores)
+            ]
+            
+            # Encapsulamos la accion de borrado y sus parametros
+            args_borrado = {
+                "function": delete_record_for_atribute,
+                "column": col_attr,
+                "atributes_to_delete": set_valores,
+            }
+            
+        except Exception as e:
+            # Capturamos posibles errores (ej. columna inexistente en el df)
+            print(f"Error procesando los atributos multiples: {e}")
+            
+    return records_to_delete, args_borrado
+
+
+def get_records_to_delete(df, cond_col, operator, cond_val):
     """
     Filtra un DataFrame para obtener los registros que cumplen una condicion especifica
     y prepara los argumentos necesarios para su eliminacion posterior.
@@ -1421,7 +1469,6 @@ def get_records_to_delete(df, cond_col, operator, cond_val, fn):
         cond_col (str): El nombre de la columna sobre la cual se aplicara la condicion.
         operator (str): El operador logico a utilizar ("==", "!=", ">", ">=", "<", "<=").
         cond_val (str, int, float): El valor de referencia para evaluar la condicion.
-        fn (module o object): Objeto o modulo que contiene la funcion 'delete_record_by_condition'.
 
     Returns:
         tuple: Una tupla que contiene:
@@ -1431,50 +1478,48 @@ def get_records_to_delete(df, cond_col, operator, cond_val, fn):
     records_to_delete = None
     delete_args = None
     
-    # Solo procedemos si se ha proporcionado un valor real para evaluar
-    if cond_val:
-        try:
-            # Evaluacion para operadores de igualdad (se tratan estrictamente como texto)
-            if operator in ["==", "!="]:
-                # Limpiamos espacios y convertimos a string para asegurar una comparacion exacta
-                if operator == "==":
-                    records_to_delete = df[
-                        df[cond_col].astype(str).str.strip() == str(cond_val).strip()
-                    ]
-                else:
-                    records_to_delete = df[
-                        df[cond_col].astype(str).str.strip() != str(cond_val).strip()
-                    ]
-            
-            # Evaluacion para operadores de desigualdad (requieren comparacion numerica)
+    try:
+        # Evaluacion para operadores de igualdad (se tratan estrictamente como texto)
+        if operator in ["==", "!="]:
+            # Limpiamos espacios y convertimos a string para asegurar una comparacion exacta
+            if operator == "==":
+                records_to_delete = df[
+                    df[cond_col].astype(str).str.strip() == str(cond_val).strip()
+                ]
             else:
-                # Convertimos la columna de pandas a valores numericos.
-                # El argumento errors="coerce" transformara valores invalidos en NaN.
-                s_num = pd.to_numeric(df[cond_col], errors="coerce")
-                val_num = float(cond_val)
-                
-                # Aplicamos el filtro numerico segun el operador correspondiente
-                if operator == ">":
-                    records_to_delete = df[s_num > val_num]
-                elif operator == ">=":
-                    records_to_delete = df[s_num >= val_num]
-                elif operator == "<":
-                    records_to_delete = df[s_num < val_num]
-                elif operator == "<=":
-                    records_to_delete = df[s_num <= val_num]
+                records_to_delete = df[
+                    df[cond_col].astype(str).str.strip() != str(cond_val).strip()
+                ]
+        
+        # Evaluacion para operadores de desigualdad (requieren comparacion numerica)
+        else:
+            # Convertimos la columna de pandas a valores numericos.
+            # El argumento errors="coerce" transformara valores invalidos en NaN.
+            s_num = pd.to_numeric(df[cond_col], errors="coerce")
+            val_num = float(cond_val)
+            
+            # Aplicamos el filtro numerico segun el operador correspondiente
+            if operator == ">":
+                records_to_delete = df[s_num > val_num]
+            elif operator == ">=":
+                records_to_delete = df[s_num >= val_num]
+            elif operator == "<":
+                records_to_delete = df[s_num < val_num]
+            elif operator == "<=":
+                records_to_delete = df[s_num <= val_num]
 
-            # Preparamos el diccionario de argumentos para delegar la eliminacion
-            delete_args = {
-                "function": fn.delete_record_by_condition,
-                "column": cond_col,
-                "condition": operator,
-                "value": cond_val,
-            }
-            
-        except Exception as e:
-            # Capturamos errores (ej. un cast fallido a float) para evitar que el programa colapse
-            print(f"Error procesando la condicion: {e}")
-            
+        # Preparamos el diccionario de argumentos para delegar la eliminacion
+        delete_args = {
+            "function": delete_record_by_condition,
+            "column": cond_col,
+            "condition": operator,
+            "value": cond_val,
+        }
+        
+    except Exception as e:
+        # Capturamos errores (ej. un cast fallido a float) para evitar que el programa colapse
+        print(f"Error procesando la condicion: {e}")
+        
     return records_to_delete, delete_args
 
 # 5. Exploracion de datasets
