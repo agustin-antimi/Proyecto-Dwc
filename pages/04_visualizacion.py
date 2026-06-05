@@ -3,16 +3,14 @@ import sys
 import pandas as pd
 from src.dataset_manager import DatasetManager
 from config import ROOTS, ENCODINGS, SEPARATORS, MAPEO
-
-# importamos el selector
-sys.path.append("src")
-from ui import render_dataset_selector
+import plotly.express as px
 import functions as fn
+from ui import render_dataset_selector
 
 st.set_page_config(page_title="Visualización de Datos", layout="wide")
-
-selected_dataset = render_dataset_selector()
-
+if "src" not in sys.path:
+    sys.path.append("src")
+selected_dataset = render_dataset_selector()    
 st.title(f"Visualización de Datos - {selected_dataset}")
 
 manager = DatasetManager(
@@ -30,14 +28,12 @@ except Exception as e:
 
 st.divider()
 
-
-# EJERCICIO 3.A: Gráfico de Barras de Frecuencia
-
+# Gráfico de Barras de Frecuencia
 cols_analisis = MAPEO.get(selected_dataset, {})
 col_pais = cols_analisis.get("pais")
 col_provincia = cols_analisis.get("provincia")
 
-# 1. GRÁFICO DE PAÍSES
+# GRÁFICO DE PAÍSES
 if col_pais:
     # DataFrame limpio y ordenado listo para graficar
     df_chart = fn.get_frequency_dataframe(manager, col_pais)
@@ -53,16 +49,13 @@ if col_pais:
             key="slider_pais",
         )
         st.bar_chart(df_chart.head(top_n))
-
 st.divider()
 
-# 2. GRÁFICO DE PROVINCIAS
+# GRÁFICO DE PROVINCIAS
 if col_provincia:
-    st.write("**Registros por Provincia/Localidad:**")
-    
+    st.write("**Registros por Provincia/Localidad:**")  
     # Llamamos a la función indicando que limpie valores vacíos
     df_prov_chart = fn.get_frequency_dataframe(manager, col_provincia, strip_empty=True)
-
     if df_prov_chart is not None and not df_prov_chart.empty:
         top_n_prov = st.slider(
             "Seleccione cantidad de provincias a mostrar (Top N):",
@@ -82,11 +75,8 @@ if selected_dataset:
     st.header(f"Cantidad de registros por año - {selected_dataset}")
 
     try:
-       
         col_fecha = "eventDate"
-
-        if col_fecha in df.columns:
-            
+        if col_fecha in df.columns:  
             df_temporal, total, invalidas = fn.analyze_temporal_data(df, col_fecha)
 
             if invalidas > 0:
@@ -107,10 +97,8 @@ if selected_dataset:
         st.error(f"Error al procesar el dataset: {e}")
 
 st.divider()
-
-# Ejercicio 3.C: 
+ 
 st.subheader("Frecuencia de Valores Taxonómicos")
-
 campo_taxonomico = st.selectbox(
     "Seleccioná el nivel taxonómico para graficar:",
     ["class", "order", "family"]
@@ -134,25 +122,18 @@ else:
     st.warning(f"La columna '{campo_taxonomico}' no está disponible en este dataset.")
 
 st.divider()
-#######################################################################################################################################################
-
-# ==========================================
-# EJERCICIO 3.D: Porcentaje de registros NO NULOS
-# ==========================================
+# Porcentaje de registros NO NULOS
 st.subheader("Completitud de Columnas (Ej 3.D)")
 st.write("Porcentaje de registros NO nulos por columna, ordenado de mayor a menor.")
 
-# 1. Calculamos el porcentaje de NULOS
+# Calculamos el porcentaje de NULOS
 porcentaje_nulos = manager.read(fn.null_percentage)
 
 if porcentaje_nulos:
-    
     df_completitud = fn.get_completeness_dataframe(porcentaje_nulos)
 
-    # 5. Dibujamos el gráfico de barras horizontales
+    #Dibujamos el gráfico de barras horizontales
     try:
-        import plotly.express as px
-
         fig = px.bar(
             df_completitud,
             x="Porcentaje NO Nulos",
@@ -168,7 +149,6 @@ if porcentaje_nulos:
         )
 
 # Cuadro comparativo de datasetes
-
 st.subheader("Comparacion de archivos procesados:")
 
 # Paths de los datasets
