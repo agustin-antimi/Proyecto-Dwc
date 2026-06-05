@@ -3,6 +3,7 @@ from collections import Counter
 import random
 from datetime import datetime
 from enum import Enum
+import shutil
 from src.valid_operations import OperationType
 from typing import Any
 from src.dataset_manager import DatasetManager
@@ -17,6 +18,7 @@ import requests
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import numpy as np
+import shutil
 
 
 ### 1.  Lectura del dataset
@@ -1687,3 +1689,19 @@ def show_multimedia_info(record_id, dataset_name: str) -> None:
     else:
         # Por si el usuario elige IADIZA, que entiendo no tiene multimedia separada
         st.info("El dataset seleccionado no posee registros multimedia asociados.")
+
+
+def transcript_dataset(key_raw, dictionary):
+    """
+    Esta funcion se encarga de copiar los datos de un dataset raw a uno processed
+    Retorna un fstring con el resultado de la operacion
+    """
+
+    # Cambiar 'raw_' por 'processed_' en el nombre de la clave
+    key_processed = key_raw.replace("raw_", "processed_")
+    try:
+        # Obtener las rutas desde ROOTS y hacer la copia
+        shutil.copyfile(dictionary[key_raw], dictionary[key_processed])
+        return f"Se copiaron los datos del diccionario raw, al processes, para comprobar los cambios seleccionarlo en el sidebar."
+    except Exception as e:
+        return f"No se pudo transcibir el dataset debido al error {e}"

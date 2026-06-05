@@ -86,50 +86,65 @@ with tab_insertar_registro:
     # Recuperamos los campos que definimos como clasves para el dataset en análisis:
     form_fields = MAIN_FIELDS[selected_dataset]
 
-    with st.form("Nuevo Registro", clear_on_submit=False):
-        st.write("### Completá los campos para los atributos principales:")
+    st.subheader("Insertar nuevo registro")
+    
+    # Inicializar la variable en el estado de la sesion
+    if "datos_transcritos" not in st.session_state:
+        st.session_state.datos_transcritos = False
 
-        input_data = {}
+    show_form = False
 
-        # Renderizamos inputs para cada columna
-        for field in form_fields:
-            # Se guarda en el diccionario previamente definido los campos y el valor que se carga
-            input_data[field] = st.text_input(label=field)
+    if selected_dataset.startswith("raw"):
+        st.markdown("Un nuevo registro no puede ser insertado en un raw. Por favor clickear transcribir datos para generar el processed.")
+        
+        if st.button("Transcribir datos"):
+            success = fn.transcript_dataset(selected_dataset, ROOTS)
+            st.markdown(success)
+            # Cambiar el estado a True cuando se hace clic
+            st.session_state.datos_transcritos = True
 
-        submitted = st.form_submit_button("Confirmar y Guardar")
+        # Si ya se transcribio, habilitar el formulario
+        if st.session_state.datos_transcritos:
+            show_form = True
+    else:
+        # Si ya es un dataset processed, mostrar el formulario directamente
+        show_form = True
 
-        if submitted:
-            # Se instancia el nuevo registro con los headers (columnas del dataset previamente recuperadas)
-            nuevo_registro = Record(headers)
-            # add_values, método de record_manager, actualiza las columnas usando el diccionario de inputs
-            nuevo_registro.add_values(input_data)
-            registro_listo = dataset.read(fn.create_record, nuevo_registro, headers[0])
+    # Renderizar el formulario solo si show_form es True
+    if show_form:
+        with st.form("Nuevo Registro", clear_on_submit=False):
+            st.write("### Completa los campos para los atributos principales:")
 
-            # Validar los datos reutilizando funciones de la primera etapa
-            errores = fn.validate_record_before_insert(registro_listo)
+            input_data = {}
 
-            if errores:
-                # Mostrar mensajes de error específicos
-                st.error(
-                    "Error en la validación de los datos. Revisá los siguientes campos:"
-                )
-                for error in errores:
-                    st.warning(f"⚠️ {error}")
-            else:
-                # Al confirmar, invocar funciones de inserción
-                success = dataset.process(
-                    fn.insert_record,
-                    target_path=None,
-                    id_column=id_col,
-                    new_records_input=registro_listo,
-                )
+            for field in form_fields:
+                input_data[field] = st.text_input(label=field)
 
-                if success:
-                    st.success(
-                        f"✅ ¡Registro insertado exitosamente en {selected_dataset}!"
-                    )
+            submitted = st.form_submit_button("Confirmar y Guardar")
+
+            if submitted:
+                nuevo_registro = Record(headers)
+                nuevo_registro.add_values(input_data)
+                registro_listo = dataset.read(fn.create_record, nuevo_registro, headers[0])
+
+                errores = fn.validate_record_before_insert(registro_listo)
+
+                if errores:
+                    st.error("Error en la validacion de los datos. Revisa los siguientes campos:")
+                    for error in errores:
+                        st.warning(f"⚠️ {error}")
                 else:
-                    st.error("❌ Ocurrió un error interno al intentar guardar el registro.")
+                    success = dataset.process(
+                        fn.insert_record,
+                        target_path=None,
+                        id_column=id_col,
+                        new_records_input=registro_listo,
+                    )
+
+                    if success:
+                        st.success(f"✅ Registro insertado exitosamente en {selected_dataset}!")
+                    else:
+                        st.error("❌ Ocurrio un error interno al intentar guardar el registro.")
 
 
 with tab_eliminacion_de_registros:
