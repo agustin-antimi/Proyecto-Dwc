@@ -1341,6 +1341,74 @@ def calculate_statistical_summary(df: pd.DataFrame, mapeo_actual: dict) -> dict:
 
 # 3. Pagina de Visualizacion
 
+def get_frequency_dataframe(manager, column_name: str, strip_empty: bool = False) -> Optional[pd.DataFrame]:
+    """
+    Lee las frecuencias usando el DatasetManager, las limpia y ordena, 
+    y retorna un DataFrame listo para que Streamlit lo grafique.
+    """
+    try:
+        frecuencias = manager.read(values_frequency, column=column_name)
+        if not frecuencias:
+            return None
+            
+        if strip_empty:
+            frecuencias = {k: v for k, v in frecuencias.items() if str(k).strip()}
+            
+        # Ordenamos el diccionario de mayor a menor frecuencia
+        freq_ordenada = dict(sorted(frecuencias.items(), key=lambda item: item[1], reverse=True))
+        
+        # Convertimos a DataFrame asignando la columna como índice para los ejes
+        df_chart = pd.DataFrame(list(freq_ordenada.items()), columns=[column_name, "Cantidad"])
+        return df_chart.set_index(column_name)
+    except KeyError:
+        return None
+    
+def analyze_temporal_data(df: pd.DataFrame, date_column: str) -> tuple:
+    """
+    Parsea la columna de fechas, calcula métricas de registros válidos y nulos,
+    y genera la serie cronológica indexada por año lista para graficar.
+    
+    Retorna una tupla: (df_temporal_ordenado, total_registros, registros_invalidos)
+    """
+    total_records = len(df)
+    
+    # Intentamos parsear a datetime convirtiendo errores a NaT
+    parsed_dates = pd.to_datetime(df[date_column], errors="coerce", utc=True)
+
+    # Contamos las fechas nulas o inválidas
+    invalid_dates_count = parsed_dates.isna().sum()
+    
+    # Extraemos el año solo de las fechas validas (no nulas)
+    valid_years = parsed_dates.dropna().dt.year.astype(int)
+    
+    df_temporal = None
+    if not valid_years.empty:
+        # Contamos frecuencias por año y ordenamos cronológicamente por el año (índice)
+        df_temporal = valid_years.value_counts().sort_index()
+
+        # Convertimos el índice (año) a string para que el gráfico no lo formatee con separadores de miles
+        df_temporal.index = df_temporal.index.astype(str)
+        
+    return df_temporal, total_records, invalid_dates_count
+
+def get_completeness_dataframe(null_percentage: dict) -> pd.DataFrame:
+    """
+    Transforma los porcentajes de nulos a completitud (no nulos), los ordena
+    y devuelve el DataFrame indexado para el gráfico horizontal.
+    """
+    #Convertimos Nulos a NO Nulos (Completitud)
+    percentage_completeness = {col: 100 - pct for col, pct in null_percentage.items()}
+
+    #Ordenamos de mayor a menor completitud
+    ordered_completeness = dict(
+        sorted(percentage_completeness.items(), key=lambda item: item[1], reverse=True)
+    )
+
+    #Creamos el DataFrame para graficar
+    df_completitud = pd.DataFrame(
+        list( ordered_completeness.items()), columns=["Columna", "Porcentaje NO Nulos"]
+    )
+    return df_completitud.set_index("Columna")
 
 # 4. Gestion de registros
 
