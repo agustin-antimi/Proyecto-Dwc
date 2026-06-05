@@ -1258,6 +1258,87 @@ def register_log(name, type, records, error=None):
 
 # 2. Pagina de Busqueda
 
+def apply_multiselect_filter(df: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
+    """
+    Muestra un multiselect con los valores únicos de una columna y filtra el DataFrame.
+    Si la columna no existe en el DataFrame, no renderiza nada.
+    """
+    if column in df.columns:
+        options = df[column].dropna().unique()
+        selected = st.multiselect(label, options=options)
+        if selected:
+            return df.dropna(subset=[column])[df[column].isin(selected)]
+    return df
+
+
+def apply_text_filter(df: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
+    """
+    Muestra un campo de texto para búsqueda parcial y filtra el DataFrame.
+    Si la columna no existe en el DataFrame, no renderiza nada.
+    """
+    if column in df.columns:
+        text_entered = st.text_input(label)
+        if text_entered:
+            return df.dropna(subset=[column])[
+                df[column].astype(str).str.contains(text_entered, case=False, na=False)
+            ]
+    return df
+
+def apply_filter_date_range(df: pd.DataFrame, column: str, label: str) -> pd.DataFrame:
+    """
+    Calcula dinámicamente los límites de fecha de una columna, muestra un input de rango 
+    en Streamlit y retorna el DataFrame filtrado.
+    """
+    if column in df.columns:
+        try:
+            # Convertimos temporalmente para calcular los límites del widget
+            valid_dates = pd.to_datetime(df[column], errors="coerce").dt.date.dropna()
+            
+            if not valid_dates.empty:
+                date_range = st.date_input(
+                    label,
+                    value=[],
+                    min_value=valid_dates.min(),
+                    max_value=valid_dates.max()
+                )
+                
+                # Si el usuario seleccionó fecha de inicio y fin, filtramos
+                if len(date_range) == 2:
+                    start_date, end_date = date_range
+                    df = df.dropna(subset=[column])
+                    dates_col = pd.to_datetime(df[column], errors="coerce").dt.date
+                    return df[(dates_col >= start_date) & (dates_col <= end_date)]
+            else:
+                st.info("No hay fechas válidas en el dataset para filtrar.")
+        except Exception as e:
+            st.warning(f"Error procesando fechas: {e}")
+    else:
+        st.info("Filtro de fechas no disponible en este dataset.")
+        
+    return df
+
+def calculate_statistical_summary(df: pd.DataFrame, mapeo_actual: dict) -> dict:
+    """
+    Calcula la cantidad de elementos únicos para las métricas principales.
+    Retorna un diccionario con los resultados, o un string 'N/A' si la columna no existe.
+    """
+    # Si el DataFrame viene vacío por los filtros, retornamos un diccionario vacío
+    if df.empty:
+        return {}
+
+    col_nc = mapeo_actual.get("nombre_cientifico")
+    col_pais = mapeo_actual.get("pais")
+    col_prov = mapeo_actual.get("provincia")
+    col_obs = mapeo_actual.get("observador")
+
+    # Guardamos los resultados calculados
+    return {
+        "especies": df[col_nc].dropna().nunique() if col_nc in df.columns else "N/A",
+        "paises": df[col_pais].dropna().nunique() if col_pais in df.columns else "N/A",
+        "provincias": df[col_prov].dropna().nunique() if col_prov in df.columns else "N/A",
+        "observadores": df[col_obs].dropna().nunique() if col_obs in df.columns else "N/A",
+    }
+
 # 3. Pagina de Visualizacion
 
 
