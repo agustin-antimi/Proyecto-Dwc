@@ -167,3 +167,11 @@ st.dataframe(df_map.head(100), use_container_width=True)
 if not df_map.empty:
     # Usamos axis=0 para eliminar filas y pasamos una lista simple a subset
     st.session_state["df_map"] = df_map.dropna(axis=0, subset=['decimalLongitude', 'decimalLatitude']).copy()
+
+# Opcion 1: Usando la ruta directa del archivo
+if st.button("Ir a pagina de ficha de datos"):
+    # Se crea el objeto de la pagina con la ruta relativa estandar
+    ficha_page = st.Page("pages/07_ficha_de_datos.py")
+
+    # Se cambia de pagina pasando el objeto
+    st.switch_page(ficha_page)

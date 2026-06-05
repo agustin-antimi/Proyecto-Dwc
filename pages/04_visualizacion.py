@@ -70,7 +70,6 @@ if col_provincia:
 st.divider()
 
 #Ejercicio 3.b
-
 if selected_dataset:
     st.header(f"Cantidad de registros por año - {selected_dataset}")
 

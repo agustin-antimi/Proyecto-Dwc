@@ -14,7 +14,8 @@ pg = st.navigation([
     st.Page(config.ROOTS["page03_busqueda"], title="Busqueda"), 
     st.Page(config.ROOTS["page04_visualizacion"], title="Visualizacion"), 
     st.Page(config.ROOTS["page05_gestion_de_registros"], title="Gestion de Registros"), 
-    st.Page(config.ROOTS["page_06_exploracion_de_datasests"], title="Exploracion de Datasets")
+    st.Page(config.ROOTS["page_06_exploracion_de_datasests"], title="Exploracion de Datasets"), 
+    st.Page(config.ROOTS["page07_ficha_de_datos"], title="Ficha de Datos", visibility="hidden")
 ])
 
 pg.run()
