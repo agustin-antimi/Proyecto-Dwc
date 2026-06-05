@@ -6,10 +6,12 @@ from ui import render_dataset_selector
 import config
 from pathlib import Path
 
-sys.path.append("src")
-st.set_page_config(page_title="Gestion de Registros", layout="wide")
+st.set_page_config(page_title="Exploración de Datasets", layout="wide")
+if "src" not in sys.path:
+    sys.path.append("src")
 selected_dataset = render_dataset_selector()
 
+st.header("Exploración de Datasets")
 # Recolectamos los nombres de los datasets
 name_list = []
 for name in config.ROOTS.keys():

@@ -7,7 +7,8 @@ import pandas as pd
 from streamlit_folium import st_folium
 
 st.set_page_config(page_title="Ficha de Datos", layout="wide")
-sys.path.append("src")
+if "src" not in sys.path:
+    sys.path.append("src")
 st.header("Ficha de Datos")
 dataset_name = render_dataset_selector()
 
