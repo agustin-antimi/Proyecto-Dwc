@@ -6,13 +6,9 @@ from ui import render_dataset_selector
 import config
 from pathlib import Path
 
-# importamos el selector
 sys.path.append("src")
-
 st.set_page_config(page_title="Gestion de Registros", layout="wide")
-
 selected_dataset = render_dataset_selector()
-
 
 # Recolectamos los nombres de los datasets
 name_list = []
@@ -21,12 +17,9 @@ for name in config.ROOTS.keys():
         name_list.append(name)
 
 
-# Ejercicio 5.a
 st.subheader("Información de los Datasets Disponibles (Ej 5.A):")
 fn.show_dataset_info(name_list, config.ROOTS)
-
 st.divider()
-# Ejercicio 5.b
 
 opciones = name_list
 seleccion = st.radio(label='Seleccione un Dataset',options=opciones)
@@ -38,6 +31,7 @@ dataset = dm(
     config.SEPARATORS[seleccion],
 )
 
+# Tabs que utilizaremos para mostrar la info
 tab_columnas, tab_registros, tab_nulos = st.tabs([
     "Columnas del dataset", 
     "Cantidad total de registros", 
@@ -65,23 +59,20 @@ with tab_nulos:
         st.write(dataset.read(fn.null_percentage))
 
 st.divider()
-# Ejercicio 5.c
 
+# Mostramos la tabla comparativa
 st.subheader("Tabla comparativa de los datasets:")
-
 st.markdown("A continuacion solo se mostraran los datrasets que no esten vacios")
 # LLamamos a la funcion que hace la comparacion
 fn.show_dataset_comparison(name_list, config.ROOTS)
-
 st.divider()
 
-# Ejercicio 5.d
-
+# Documentacion del dataset
 st.subheader("Documentación de Datasets")
-
 docs_path = Path(__file__).parent.parent / "documentation"
 md_files = sorted(docs_path.glob("*.md"))
 
+# Seleccion de la documentacion
 if md_files:
     seleccion_doc = st.selectbox(
         "Seleccioná el documento a visualizar:",
