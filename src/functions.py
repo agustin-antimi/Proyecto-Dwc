@@ -1798,7 +1798,7 @@ def create_map(df: pd.DataFrame, column_of_latitude:str="decimalLatitude",column
 
     # Calcular el centro del mapa basado en el promedio de latitud y longitud
     m = folium.Map(
-        location=(df[column_of_longitude].mean(), df[column_of_latitude].mean()),
+        location=(df[column_of_latitude].mean(),df[column_of_longitude].mean()),
         zoom_start=4,
         max_bounds=True,
         min_lat=-90,

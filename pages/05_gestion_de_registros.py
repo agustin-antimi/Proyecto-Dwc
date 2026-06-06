@@ -139,111 +139,111 @@ with tab_insertar_registro:
 
 with tab_eliminacion_de_registros:
     st.subheader("Eliminación de Registros")
+    if show_form:
+        # Cargamos el DataFrame usando load_df
+        try:
+            df = fn.load_df(selected_dataset)
+            opciones_columnas = list(df.columns)
+        except Exception as e:
+            st.error(f"Error al cargar los datos para previsualización: {e}")
+            opciones_columnas = []
 
-    # Cargamos el DataFrame usando load_df
-    try:
-        df = fn.load_df(selected_dataset)
-        opciones_columnas = list(df.columns)
-    except Exception as e:
-        st.error(f"Error al cargar los datos para previsualización: {e}")
-        opciones_columnas = []
-
-    if opciones_columnas:
-        # 1. Selección de modalidad
-        modalidad = st.radio(
-            "Seleccioná la modalidad de eliminación:",
-            [
-                "Por identificador único",
-                "Por valor de columna (Atributo)",
-                "Por condición matemática/lógica",
-            ],
-        )
-
-        st.divider()
-        records_to_delete = None  # Variable para guardar la vista previa
-        args_borrado = (
-            {}
-        )  # Diccionario para pasar a DatasetManager
-
-        # 2. Renderizado de inputs y filtrado del DF para la vista previa
-        if modalidad == "Por identificador único":
-            st.markdown("### Eliminar por ID")
-            col_id = st.selectbox("Seleccione la columna de ID:", opciones_columnas)
-            val_id = st.text_input("Ingrese el ID a eliminar:")
-
-            if val_id:
-                # Filtramos el DF para la vista previa
-                records_to_delete = df[
-                    df[col_id].astype(str).str.strip() == str(val_id).strip()
-                ]
-                # Preparamos los argumentos exactos que pide tu fn.delete_record_by_id
-                args_borrado = {
-                    "function": fn.delete_record_by_id,
-                    "id_column": col_id,
-                    "id_value": val_id,
-                }
-
-        elif modalidad == "Por valor de columna (Atributo)":
-            st.markdown("### Eliminar por Atributo")
-            col_attr = st.selectbox(
-                "Seleccione la columna a evaluar:", opciones_columnas
-            )
-            val_attrs = st.text_input(
-                "Ingrese valor/es (separados por coma si son varios):"
+        if opciones_columnas:
+            # 1. Selección de modalidad
+            modalidad = st.radio(
+                "Seleccioná la modalidad de eliminación:",
+                [
+                    "Por identificador único",
+                    "Por valor de columna (Atributo)",
+                    "Por condición matemática/lógica",
+                ],
             )
 
-            if val_attrs:
-                records_to_delete, args_borrado = fn.get_records_to_delete_by_attributes(df, col_attr, val_attrs)
+            st.divider()
+            records_to_delete = None  # Variable para guardar la vista previa
+            args_borrado = (
+                {}
+            )  # Diccionario para pasar a DatasetManager
 
-        elif modalidad == "Por condición matemática/lógica":
-            st.markdown("### Eliminar por Condición")
-            col_cond = st.selectbox(
-                "Seleccione la columna numérica a evaluar:", opciones_columnas
-            )
-            operador = st.selectbox(
-                "Operador lógico:", ["==", "!=", ">", ">=", "<", "<="]
-            )
-            val_cond = st.text_input("Valor de referencia:")
+            # 2. Renderizado de inputs y filtrado del DF para la vista previa
+            if modalidad == "Por identificador único":
+                st.markdown("### Eliminar por ID")
+                col_id = st.selectbox("Seleccione la columna de ID:", opciones_columnas)
+                val_id = st.text_input("Ingrese el ID a eliminar:")
 
-            if val_cond:       
-                records_to_delete, args_borrado = fn.get_records_to_delete(
-                    df,col_cond, operador, val_cond
-                    )
+                if val_id:
+                    # Filtramos el DF para la vista previa
+                    records_to_delete = df[
+                        df[col_id].astype(str).str.strip() == str(val_id).strip()
+                    ]
+                    # Preparamos los argumentos exactos que pide tu fn.delete_record_by_id
+                    args_borrado = {
+                        "function": fn.delete_record_by_id,
+                        "id_column": col_id,
+                        "id_value": val_id,
+                    }
 
-        # 3. Vista previa y ejecución tras confirmar
-        if records_to_delete is not None:
-            cantidad = len(records_to_delete)
-
-            if cantidad > 0:
-                st.error(f"Atención: Se eliminarán **{cantidad}** registro(s).")
-                st.write("**Vista previa de los registros afectados:**")
-                st.dataframe(records_to_delete, use_container_width=True)
-                st.markdown("---")
-
-                confirmacion = st.checkbox(
-                    "Confirmo explícitamente que revisé la vista previa y deseo eliminar estos registros."
+            elif modalidad == "Por valor de columna (Atributo)":
+                st.markdown("### Eliminar por Atributo")
+                col_attr = st.selectbox(
+                    "Seleccione la columna a evaluar:", opciones_columnas
                 )
-                if confirmacion:
-                    if st.button(
-                        "Confirmar y Eliminar Definitivamente", type="primary"
-                    ):
-                        # Extraemos la función a llamar del diccionario y usamos el resto como kwargs
-                        # El método pop saca del diccionario la funcion y la pasa a la variable
-                        func_to_call = args_borrado.pop("function")
+                val_attrs = st.text_input(
+                    "Ingrese valor/es (separados por coma si son varios):"
+                )
 
-                        success = dataset.process(
-                            func_to_call, target_path=None, **args_borrado
+                if val_attrs:
+                    records_to_delete, args_borrado = fn.get_records_to_delete_by_attributes(df, col_attr, val_attrs)
+
+            elif modalidad == "Por condición matemática/lógica":
+                st.markdown("### Eliminar por Condición")
+                col_cond = st.selectbox(
+                    "Seleccione la columna numérica a evaluar:", opciones_columnas
+                )
+                operador = st.selectbox(
+                    "Operador lógico:", ["==", "!=", ">", ">=", "<", "<="]
+                )
+                val_cond = st.text_input("Valor de referencia:")
+
+                if val_cond:       
+                    records_to_delete, args_borrado = fn.get_records_to_delete(
+                        df,col_cond, operador, val_cond
                         )
 
-                        if success:
-                            st.success(
-                                "Los registros fueron eliminados del dataset original exitosamente."
+            # 3. Vista previa y ejecución tras confirmar
+            if records_to_delete is not None:
+                cantidad = len(records_to_delete)
+
+                if cantidad > 0:
+                    st.error(f"Atención: Se eliminarán **{cantidad}** registro(s).")
+                    st.write("**Vista previa de los registros afectados:**")
+                    st.dataframe(records_to_delete, use_container_width=True)
+                    st.markdown("---")
+
+                    confirmacion = st.checkbox(
+                        "Confirmo explícitamente que revisé la vista previa y deseo eliminar estos registros."
+                    )
+                    if confirmacion:
+                        if st.button(
+                            "Confirmar y Eliminar Definitivamente", type="primary"
+                        ):
+                            # Extraemos la función a llamar del diccionario y usamos el resto como kwargs
+                            # El método pop saca del diccionario la funcion y la pasa a la variable
+                            func_to_call = args_borrado.pop("function")
+
+                            success = dataset.process(
+                                func_to_call, target_path=None, **args_borrado
                             )
-                        else:
-                            st.error(
-                                "Ocurrió un error interno al intentar modificar el archivo."
-                            )
-            else:
-                st.info(
-                    "No se encontraron registros en el dataset actual que coincidan con esta búsqueda."
-                )
+
+                            if success:
+                                st.success(
+                                    "Los registros fueron eliminados del dataset original exitosamente."
+                                )
+                            else:
+                                st.error(
+                                    "Ocurrió un error interno al intentar modificar el archivo."
+                                )
+                else:
+                    st.info(
+                        "No se encontraron registros en el dataset actual que coincidan con esta búsqueda."
+                    )
