@@ -81,9 +81,16 @@ st.divider()
 # RESULTADOS
 st.subheader(f"Resultados de la búsqueda ({len(df_filtrado)} registros)")
 
-if st.button("Mostrar resultados"):
-    st.dataframe(df_filtrado, use_container_width=True)
+# Utilizamos el session_state para mostrar o no el boton de ir a la pagina de ficha de datos
+if "mostrar_resultados" not in st.session_state:
+    st.session_state["mostrar_resultados"] = False
 
+if st.button("Mostrar resultados"):
+    # Una vez filtrado df mostramos el boton para ir a ficha de datos
+    st.session_state["mostrar_resultados"] = True
+
+    # Agregams un bloque try except para manejar errores con grandes volúmenes de datos o problemas de renderizado
+    st.dataframe(df_filtrado, use_container_width=True)
     # Descarga de archivo
     csv = df_filtrado.to_csv(index=False).encode(config.ENCODINGS[dataset_name])
     st.download_button(
@@ -155,10 +162,10 @@ if st.button("Mostrar resultados"):
 
     if excluidos > 0:
         st.warning(
-            f"⚠️ Se excluyeron {excluidos} registros del mapa por poseer coordenadas inválidas o nulas."
+            f"Se excluyeron {excluidos} registros del mapa por poseer coordenadas inválidas o nulas."
         )
     else:
-        st.success("✅ Todos los registros filtrados poseen coordenadas válidas.")
+        st.success("Todos los registros filtrados poseen coordenadas válidas.")
 
     # Mostramos el df resultante para verificar que esté listo
     st.dataframe(df_map.head(100), use_container_width=True)
@@ -168,10 +175,7 @@ if st.button("Mostrar resultados"):
         # Usamos axis=0 para eliminar filas y pasamos una lista simple a subset
         st.session_state["df_map"] = df_map.dropna(axis=0, subset=['decimalLongitude', 'decimalLatitude']).copy()
 
-    # Opcion 1: Usando la ruta directa del archivo
+# Utilizamos el session_state
+if st.session_state.get("mostrar_resultados"):
     if st.button("Ir a ficha de datos"):
-        # Se crea el objeto de la pagina con la ruta relativa estandar
-        ficha_page = st.Page("pages/07_ficha_de_datos.py")
-
-        # Se cambia de pagina pasando el objeto
-        st.switch_page(ficha_page)
+        st.switch_page(config.ROOTS["page07_ficha_de_datos"])
