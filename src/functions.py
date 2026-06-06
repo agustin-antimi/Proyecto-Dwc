@@ -566,7 +566,7 @@ def latitude_validation(records: list) -> dict:
     # Validaciones
     incomplete_coordinates = cordinates_validation(records)
     _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
-#    outside_south_america = validate_southamerica_coordinates(records)
+    outside_south_america = validate_southamerica_coordinates(records)
 
     return {
         "incomplete_latitude": [
@@ -590,7 +590,7 @@ def longitude_validation(records: list) -> dict:
     # Validaciones
     incomplete_coordinates = cordinates_validation(records)
     _, invalid_coordinates = longitud_latitude_cordinates_validation(records)
- #   outside_south_america = validate_southamerica_coordinates(records)
+    outside_south_america = validate_southamerica_coordinates(records)
 
     return {
         "incomplete_longitude": [
@@ -601,9 +601,9 @@ def longitude_validation(records: list) -> dict:
         "invalid_longitude_range": [
             record for record in invalid_coordinates if record.get("decimalLongitude")
         ],
-#        "outside_south_america_longitude": [
-#            record for record in outside_south_america if record.get("decimalLongitude")
-#        ],
+        "outside_south_america_longitude": [
+            record for record in outside_south_america if record.get("decimalLongitude")
+        ],
     }
 
 
