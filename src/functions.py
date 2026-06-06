@@ -1292,7 +1292,7 @@ def apply_filter_date_range(df: pd.DataFrame, column: str, label: str) -> pd.Dat
     if column in df.columns:
         try:
             # Convertimos temporalmente para calcular los límites del widget
-            valid_dates = pd.to_datetime(df[column], errors="coerce").dt.date.dropna()
+            valid_dates = pd.to_datetime(df[column], errors="coerce", utc=True).dt.date.dropna()
             
             if not valid_dates.empty:
                 date_range = st.date_input(
@@ -1306,7 +1306,7 @@ def apply_filter_date_range(df: pd.DataFrame, column: str, label: str) -> pd.Dat
                 if len(date_range) == 2:
                     start_date, end_date = date_range
                     df = df.dropna(subset=[column])
-                    dates_col = pd.to_datetime(df[column], errors="coerce").dt.date
+                    dates_col = pd.to_datetime(df[column], errors="coerce", utc=True).dt.date
                     return df[(dates_col >= start_date) & (dates_col <= end_date)]
             else:
                 st.info("No hay fechas válidas en el dataset para filtrar.")
