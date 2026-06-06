@@ -577,9 +577,9 @@ def latitude_validation(records: list) -> dict:
         "invalid_latitude_range": [
             record for record in invalid_coordinates if record.get("decimalLatitude")
         ],
-#        "outside_south_america_latitude": [
-#            record for record in outside_south_america if record.get("decimalLatitude")
-#        ],
+        "outside_south_america_latitude": [
+            record for record in outside_south_america if record.get("decimalLatitude")
+        ],
     }
 
 
@@ -1960,6 +1960,6 @@ def transcript_dataset(key_raw, dictionary):
     try:
         # Obtener las rutas desde ROOTS y hacer la copia
         shutil.copyfile(dictionary[key_raw], dictionary[key_processed])
-        return f"Se copiaron los datos del diccionario raw, al processes, para comprobar los cambios seleccionarlo en el sidebar."
+        return f"Se copiaron los datos del diccionario raw al procesado, selecciona en el sidebar el datset procesado correspondiente para poder continuar."
     except Exception as e:
         return f"No se pudo transcibir el dataset debido al error {e}"

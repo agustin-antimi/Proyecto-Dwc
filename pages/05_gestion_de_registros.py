@@ -85,11 +85,11 @@ with tab_insertar_registro:
     show_form = False
 
     if selected_dataset.startswith("raw"):
-        st.warning("Un nuevo registro no puede ser insertado en un raw. Por favor clickear transcribir los datos al dataset procesado, o seleccionar en el sidebar un dataset procesado.")
+        st.warning("Un nuevo registro no puede ser insertado en un raw dataset. Por favor clickear transcribir los datos al dataset procesado, o seleccionar en el sidebar un dataset procesado.")
         
-        if st.button("Transcribir datos"):
+        if st.button("Transcribir datos", key="transcribir_insercion"):
             success = fn.transcript_dataset(selected_dataset, ROOTS)
-            st.markdown(success)
+            st.success(success)
             # Cambiar el estado a True cuando se hace clic
             st.session_state.datos_transcritos = True
 
@@ -101,7 +101,7 @@ with tab_insertar_registro:
         show_form = True
 
     # Renderizar el formulario solo si show_form es True
-    if show_form:
+    if show_form and not selected_dataset.startswith("raw"):
         with st.form("Nuevo Registro", clear_on_submit=False):
             st.write("### Completa los campos para los atributos principales:")
 
@@ -139,7 +139,17 @@ with tab_insertar_registro:
 
 with tab_eliminacion_de_registros:
     st.subheader("Eliminación de Registros")
-    if show_form:
+    
+    if selected_dataset.startswith("raw"):
+        st.warning("Los datos no pueden ser elimnados de en un raw dataset. Por favor clickear transcribir los datos al dataset procesado, o seleccionar en el sidebar un dataset procesado.")
+
+        if st.button("Transcribir datos", key="transcribir_eliminacion"):
+            success = fn.transcript_dataset(selected_dataset, ROOTS)
+            st.success(success)
+            # Cambiar el estado a True cuando se hace clic
+            st.session_state.datos_transcritos = True
+
+    if show_form and not selected_dataset.startswith("raw"):
         # Cargamos el DataFrame usando load_df
         try:
             df = fn.load_df(selected_dataset)
